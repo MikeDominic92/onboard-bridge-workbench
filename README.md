@@ -6,7 +6,7 @@ A browser instrument that names why an enterprise SSO, SCIM, or webhook rollout 
 [![license](https://img.shields.io/badge/license-MIT-2a2a28?style=flat-square)](LICENSE)
 [![golden evals](https://img.shields.io/badge/golden%20evals-50%2F50-2a2a28?style=flat-square)](claims.json)
 
-[30-Second Browser Test](#30-second-browser-test) · [3-Minute Local Verification](#3-minute-local-verification) · [Architecture](docs/ARCHITECTURE.md) · [Engineering Decisions](docs/DECISIONS.md) · Live demo: the homepage link in the repository sidebar
+[30-Second Browser Test](#30-second-browser-test) · [3-Minute Local Verification](#3-minute-local-verification) · [Architecture](docs/ARCHITECTURE.md) · [Engineering Decisions](docs/DECISIONS.md) · [Live Browser Demo](https://onboardbridge-flagship-26.netlify.app/)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./docs/arch-dark.png">
