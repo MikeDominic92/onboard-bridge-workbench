@@ -232,7 +232,7 @@ export function App() {
         <main id="workspace" tabIndex={-1} className="mx-auto w-full max-w-[1440px] px-3 pb-10 sm:px-6">
           <Tabs.Root value={view} onValueChange={(v) => navigate(v as ViewId)}>
             <div className="flex min-w-0 flex-wrap items-end justify-between gap-x-4 gap-y-1 border-b border-line pt-2">
-              <Tabs.List aria-label="Workspace views" className="relative flex min-w-0 max-w-full overflow-x-auto">
+              <Tabs.List aria-label="Workspace views" className="tab-list relative flex min-w-0 max-w-full">
                 {TABS.map(({ id, label, short, Icon }) => (
                   <Tabs.Tab key={id} value={id} className="tab" data-testid={`tab-${id}`}>
                     <Icon aria-hidden className="size-4" />

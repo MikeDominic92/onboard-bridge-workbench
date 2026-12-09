@@ -201,7 +201,7 @@ def test_api_draft_and_approve_flow(fresh):
 
     appr = fresh.post(
         "/api/comms/approve",
-        json={"profile_id": "ethena-compliance-saas", "decision": "approved", "approver": "Demo Approver", "subject": email["subject"], "body": email["body"], "evidence_ids": ["EV-SAML-TEST"], "fault_code": "EXPIRED_X509_CERT"},
+        json={"profile_id": "ethena-compliance-saas", "decision": "approved", "approver": "Demo Approver", "draft_id": d["draft_id"], "verified_root_cause": True, "subject": email["subject"], "body": email["body"], "evidence_ids": ["EV-SAML-TEST"], "fault_code": "EXPIRED_X509_CERT"},
     )
     assert appr.status_code == 200
     a = appr.json()
@@ -229,20 +229,131 @@ def test_api_draft_blocks_unverified_root_cause(client, payload):
     assert resp.json()["detail"]["code"] == "UNVERIFIED_ROOT_CAUSE"
 
 
+def _issue_draft(client, evidence=("EV-SAML-TEST",), fault="EXPIRED_X509_CERT", profile="ethena-compliance-saas"):
+    resp = client.post(
+        "/api/comms/draft",
+        json={"profile_id": profile, "fault_code": fault, "verified_root_cause": True, "evidence_ids": list(evidence)},
+    )
+    assert resp.status_code == 200
+    return resp.json()
+
+
+def _approve(client, draft, **overrides):
+    payload = {
+        "profile_id": draft["profile_id"],
+        "decision": "approved",
+        "approver": "Demo Approver",
+        "draft_id": draft["draft_id"],
+        "verified_root_cause": True,
+        "subject": draft["customer_email"]["subject"],
+        "body": draft["customer_email"]["body"],
+        "evidence_ids": draft["engineering_escalation"]["evidence_ids"],
+        "fault_code": draft["fault_code"],
+    }
+    payload.update(overrides)
+    return client.post("/api/comms/approve", json={k: v for k, v in payload.items() if v is not ...})
+
+
+def _receipt_count(client) -> int:
+    return client.get("/api/receipts/verify").json()["total_receipts"]
+
+
 def test_api_approve_blocks_over_150_words(fresh):
-    body = " ".join(["word"] * 151)
-    resp = fresh.post("/api/comms/approve", json={"decision": "approved", "body": body, "evidence_ids": ["EV-1"]})
+    draft = _issue_draft(fresh)
+    resp = _approve(fresh, draft, body=" ".join(["word"] * 151))
     assert resp.status_code == 422
     assert "WORD_LIMIT_EXCEEDED" in [v["code"] for v in resp.json()["detail"]["violations"]]
-    assert fresh.get("/api/receipts/verify").json()["total_receipts"] == 4  # nothing recorded
+    assert _receipt_count(fresh) == 4  # nothing recorded
 
 
 def test_api_approve_blocks_pii_and_missing_evidence(fresh):
-    resp = fresh.post("/api/comms/approve", json={"decision": "approved", "body": f"Hello, contact {FAKE_EMAIL} today.", "evidence_ids": ["EV-1"]})
+    draft = _issue_draft(fresh)
+    resp = _approve(fresh, draft, body=f"Hello, contact {FAKE_EMAIL} today.")
     assert resp.status_code == 422 and "PII_LEAK" in [v["code"] for v in resp.json()["detail"]["violations"]]
-    resp = fresh.post("/api/comms/approve", json={"decision": "approved", "body": "Short plain note.", "evidence_ids": []})
+    resp = _approve(fresh, draft, body="Short plain note.", evidence_ids=[])
     assert resp.status_code == 422 and "MISSING_EVIDENCE" in [v["code"] for v in resp.json()["detail"]["violations"]]
+    resp = _approve(fresh, draft, evidence_ids=["EV-NOT-ON-THE-DRAFT"])
+    assert resp.status_code == 422 and resp.json()["detail"]["code"] == "EVIDENCE_MISMATCH"
     assert fresh.post("/api/comms/approve", json={"decision": "maybe", "body": "x", "evidence_ids": ["EV-1"]}).status_code == 422
+    assert _receipt_count(fresh) == 4
+
+
+# --------------------------------------------------------------------------- fail-closed approval gate
+
+
+def test_approve_request_defaults_to_unverified():
+    from backend.app.main import ApproveRequest
+
+    assert ApproveRequest().verified_root_cause is False
+
+
+def test_api_approve_omitting_verified_root_cause_is_rejected(fresh):
+    draft = _issue_draft(fresh)
+    # A real issued draft, but the approver never asserted the verified root cause.
+    resp = _approve(fresh, draft, verified_root_cause=...)
+    assert resp.status_code == 422
+    assert "UNVERIFIED_ROOT_CAUSE" in [v["code"] for v in resp.json()["detail"]["violations"]]
+    # No draft_id and no verified flag at all: rejected before policy even runs.
+    resp = fresh.post(
+        "/api/comms/approve",
+        json={"profile_id": "ethena-compliance-saas", "decision": "approved", "body": "Short plain note.", "evidence_ids": ["EV-1"]},
+    )
+    assert resp.status_code == 422 and resp.json()["detail"]["code"] == "UNISSUED_DRAFT"
+    assert _receipt_count(fresh) == 4
+
+
+@pytest.mark.parametrize("draft_id", ["DRAFT-FABRICATED01", "", None])
+def test_api_approve_unissued_draft_is_rejected_without_receipt(fresh, draft_id):
+    before = fresh.get("/api/receipts/verify").json()
+    payload = {
+        "profile_id": "ethena-compliance-saas",
+        "decision": "approved",
+        "approver": "Demo Approver",
+        "verified_root_cause": True,
+        "subject": "Plain subject",
+        "body": "Short plain note for the customer.",
+        "evidence_ids": ["EV-SAML-TEST"],
+        "fault_code": "EXPIRED_X509_CERT",
+    }
+    if draft_id is not None:
+        payload["draft_id"] = draft_id
+    resp = fresh.post("/api/comms/approve", json=payload)
+    assert resp.status_code == 422
+    assert resp.json()["detail"] == {"code": "UNISSUED_DRAFT", "message": "Approval requires a draft issued from verified root-cause evidence."}
+    after = fresh.get("/api/receipts/verify").json()
+    assert after["total_receipts"] == before["total_receipts"] == 4
+    assert after["head_hash"] == before["head_hash"]
+
+
+def test_api_approve_draft_from_another_profile_is_rejected(fresh):
+    draft = _issue_draft(fresh, profile="helpscout-solutions-mcp")
+    resp = _approve(fresh, draft, profile_id="ethena-compliance-saas")
+    assert resp.status_code == 422 and resp.json()["detail"]["code"] == "UNISSUED_DRAFT"
+    assert _receipt_count(fresh) == 4
+
+
+def test_api_approve_issued_verified_draft_extends_receipt_chain(fresh):
+    before = fresh.get("/api/receipts/verify").json()
+    draft = _issue_draft(fresh)
+    assert draft["customer_email"]["word_count"] <= 150
+    resp = _approve(fresh, draft)
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["decision"] == "approved" and body["autonomous_send_executed"] is False
+    assert body["chain_valid"] is True
+    receipt = body["receipt"]
+    assert receipt["sequence"] == before["total_receipts"] + 1
+    assert receipt["prev_hash"] == before["head_hash"]
+    after = fresh.get("/api/receipts/verify").json()
+    assert after["valid"] is True and after["total_receipts"] == before["total_receipts"] + 1
+    assert after["head_hash"] == receipt["receipt_hash"]
+
+
+def test_api_demo_reset_clears_issued_drafts(fresh):
+    draft = _issue_draft(fresh)
+    fresh.post("/api/demo/reset")
+    resp = _approve(fresh, draft)
+    assert resp.status_code == 422 and resp.json()["detail"]["code"] == "UNISSUED_DRAFT"
 
 
 def test_api_rejection_is_recorded_without_send(fresh):

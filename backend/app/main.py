@@ -23,6 +23,7 @@ from .db import (
     CustomerTenant,
     DraftApproval,
     HrisUser,
+    IssuedDraft,
     IntegrationEvent,
     SamlDiagnostic,
     ScimSyncRun,
@@ -35,6 +36,7 @@ from .db import (
     receipt_to_dict,
     session_scope,
     sha256_hex,
+    utc_now_iso,
     verify_receipt_chain,
 )
 from .guardrails.policy import count_words, scrub_pii, validate_draft_policy
@@ -180,7 +182,9 @@ class ApproveRequest(_Loose):
     body: Optional[str] = None
     email_body: Optional[str] = None
     evidence_ids: list[str] = Field(default_factory=list)
-    verified_root_cause: bool = True
+    # Fail closed: approval is never presumed verified. The server additionally requires a
+    # draft it issued itself (see ``issued_drafts``) before an approval can be recorded.
+    verified_root_cause: bool = False
     notes: Optional[str] = None
 
 
@@ -410,10 +414,10 @@ def webhooks_replay(req: WebhookReplayRequest, session: Session = Depends(get_se
 
 
 @app.post("/api/comms/draft")
-def comms_draft(req: DraftRequest) -> dict[str, Any]:
+def comms_draft(req: DraftRequest, session: Session = Depends(get_session)) -> dict[str, Any]:
     prof = _require_profile(req.profile_id)
     try:
-        return draft_communications(
+        draft = draft_communications(
             fault_code=req.fault_code,
             verified_root_cause=req.verified_root_cause,
             evidence_ids=req.evidence_ids,
@@ -425,8 +429,33 @@ def comms_draft(req: DraftRequest) -> dict[str, Any]:
     except DraftBlockedError as exc:
         raise HTTPException(status_code=422, detail=exc.to_detail()) from exc
 
+    # The drafter only returns for a verified root cause with cited evidence; record that fact
+    # server-side so the approval gate never has to trust the client's word for it.
+    evidence = draft["engineering_escalation"]["evidence_ids"]
+    email = draft["customer_email"]
+    row = session.get(IssuedDraft, draft["draft_id"]) or IssuedDraft(draft_id=draft["draft_id"])
+    row.profile_id = prof["id"]
+    row.fault_code = draft["fault_code"]
+    row.evidence_ids_json = json.dumps(evidence)
+    row.verified_root_cause = bool(req.verified_root_cause and evidence)
+    row.created_at = utc_now_iso()
+    row.subject = email["subject"][:255]
+    row.body_sha256 = sha256_hex(email["body"])
+    session.add(row)
+    session.commit()
+    return draft
+
 
 # --------------------------------------------------------------------------- 9. approve
+
+
+def _issued_draft(session: Session, draft_id: Optional[str], profile_id: str) -> Optional[IssuedDraft]:
+    if not draft_id or not draft_id.strip():
+        return None
+    row = session.get(IssuedDraft, draft_id.strip())
+    if row is None or row.profile_id != profile_id:
+        return None
+    return row
 
 
 @app.post("/api/comms/approve")
@@ -437,8 +466,34 @@ def comms_approve(req: ApproveRequest, session: Session = Depends(get_session)) 
     if decision not in VALID_DECISIONS:
         raise HTTPException(status_code=422, detail={"code": "INVALID_DECISION", "message": f"decision must be one of {list(VALID_DECISIONS)}."})
     body = req.body if req.body is not None else (req.email_body or "")
-    evidence = [e for e in req.evidence_ids if isinstance(e, str) and e.strip()]
-    policy = validate_draft_policy(body, req.verified_root_cause, evidence)
+    requested = [e.strip() for e in req.evidence_ids if isinstance(e, str) and e.strip()]
+    issued = _issued_draft(session, req.draft_id, prof["id"])
+    issued_evidence: list[str] = json.loads(issued.evidence_ids_json) if issued else []
+
+    if decision == "approved":
+        if issued is None:
+            raise HTTPException(
+                status_code=422,
+                detail={"code": "UNISSUED_DRAFT", "message": "Approval requires a draft issued from verified root-cause evidence."},
+            )
+        unknown = [e for e in requested if e not in issued_evidence]
+        if unknown:
+            raise HTTPException(
+                status_code=422,
+                detail={
+                    "code": "EVIDENCE_MISMATCH",
+                    "message": "Approval cites evidence IDs that the issued draft does not: " + ", ".join(unknown),
+                    "violations": [{"code": "EVIDENCE_MISMATCH", "message": "Evidence IDs must come from the issued draft."}],
+                },
+            )
+        # Never trust a client flag on its own: both the server-issued draft and the approver
+        # must assert the verified root cause.
+        effective_verified = bool(issued.verified_root_cause and req.verified_root_cause)
+        evidence = requested
+    else:
+        effective_verified = bool(issued.verified_root_cause and req.verified_root_cause) if issued else False
+        evidence = requested or issued_evidence
+    policy = validate_draft_policy(body, effective_verified, evidence)
     if decision == "approved":
         if not body.strip():
             raise HTTPException(status_code=422, detail={"code": "POLICY_BLOCKED", "message": "Approved drafts need an email body.", "violations": [{"code": "EMPTY_BODY", "message": "Email body is empty."}], "policy": policy})
@@ -455,10 +510,12 @@ def comms_approve(req: ApproveRequest, session: Session = Depends(get_session)) 
 
     approver = scrub_pii(req.approver or "Demo Approver")[0][:120]
     subject = scrub_pii(req.subject or "")[0][:255]
-    fault = (req.fault_code or "UNSPECIFIED").upper()[:48]
+    fault = (issued.fault_code if issued else (req.fault_code or "UNSPECIFIED")).upper()[:48]
     words = count_words(body)
     payload = {
-        "draft_id": req.draft_id,
+        "draft_id": issued.draft_id if issued else req.draft_id,
+        "draft_issued": issued is not None,
+        "verified_root_cause": effective_verified,
         "decision": decision,
         "fault_code": fault,
         "subject": subject,

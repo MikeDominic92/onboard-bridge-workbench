@@ -20,6 +20,7 @@ from .db import (
     AuditReceipt,
     CustomerTenant,
     DraftApproval,
+    IssuedDraft,
     HrisUser,
     IntegrationEvent,
     SamlDiagnostic,
@@ -378,7 +379,7 @@ def seed_database(reset: bool = False) -> dict[str, Any]:
             return {"ok": True, "seed": settings.seed, "seeded": False, "counts": _public_counts(session)}
         if not reset:
             # Partial state (e.g. receipts without tenants): start clean.
-            for model in (DraftApproval, AuditReceipt, IntegrationEvent, WebhookDelivery, ScimSyncRun, SamlDiagnostic, HrisUser, CustomerTenant):
+            for model in (IssuedDraft, DraftApproval, AuditReceipt, IntegrationEvent, WebhookDelivery, ScimSyncRun, SamlDiagnostic, HrisUser, CustomerTenant):
                 session.query(model).delete()
             session.flush()
 

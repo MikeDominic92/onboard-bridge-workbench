@@ -30,9 +30,16 @@ function trackConsoleErrors(page: Page): string[] {
   page.on("console", (msg) => {
     if (msg.type() !== "error") return;
     const text = msg.text();
-    // Expected in standalone preview mode: the /api probe 404s before the mock engine takes over.
-    if (/Failed to load resource|404|405|501|net::ERR/i.test(text)) return;
-    errors.push(text);
+    // The only expected error: on a static preview without a backend, the one-time /api/health
+    // probe answers 404 or 405 before the in-browser engine takes over. Anything else fails.
+    let path = "";
+    try {
+      path = new URL(msg.location().url).pathname;
+    } catch {
+      path = "";
+    }
+    if (path === "/api/health" && /Failed to load resource: the server responded with a status of 40[45]\b/.test(text)) return;
+    errors.push(`${text}${path ? ` (${path})` : ""}`);
   });
   page.on("pageerror", (err) => errors.push(`pageerror: ${err.message}`));
   return errors;
@@ -71,16 +78,54 @@ async function assertHeaderNotClipped(page: Page, label: string) {
 
 async function assertTabsDoNotOverlap(page: Page, label: string) {
   const overlaps = await page.evaluate(() => {
+    // Tabs may wrap onto two rows on phones, so compare true rectangle intersection.
     const tabs = [...document.querySelectorAll<HTMLElement>('[role="tab"]')].map((t) => ({ id: t.dataset.testid, r: t.getBoundingClientRect() }));
     const out: string[] = [];
-    for (let i = 1; i < tabs.length; i++) {
-      const a = tabs[i - 1]!;
-      const b = tabs[i]!;
-      if (a.r.right > b.r.left + 0.5) out.push(`${a.id} overlaps ${b.id} by ${(a.r.right - b.r.left).toFixed(1)}px`);
+    for (let i = 0; i < tabs.length; i++) {
+      for (let j = i + 1; j < tabs.length; j++) {
+        const a = tabs[i]!.r;
+        const b = tabs[j]!.r;
+        const x = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+        const y = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        if (x > 0.5 && y > 0.5) out.push(`${tabs[i]!.id} overlaps ${tabs[j]!.id} by ${x.toFixed(1)}x${y.toFixed(1)}px`);
+      }
     }
     return out;
   });
   expect(overlaps, `${label}: workspace tabs overlap`).toEqual([]);
+}
+
+/** Every workspace tab must be fully on screen and unclipped by its tablist (no hidden scroller). */
+async function assertTabsVisible(page: Page, label: string) {
+  const problems = await page.evaluate(() => {
+    const vw = window.innerWidth;
+    const out: string[] = [];
+    const lists = [...document.querySelectorAll<HTMLElement>('[role="tablist"]')];
+    if (!lists.length) return ["no [role=tablist]"];
+    for (const list of lists) {
+      const lr = list.getBoundingClientRect();
+      if (lr.width === 0 || lr.height === 0) continue;
+      const tabs = [...list.querySelectorAll<HTMLElement>('[role="tab"]')];
+      for (const tab of tabs) {
+        const cs = getComputedStyle(tab);
+        if (cs.display === "none" || cs.visibility === "hidden") continue;
+        const r = tab.getBoundingClientRect();
+        const name = tab.dataset.testid ?? tab.textContent?.trim();
+        if (r.width === 0 || r.height === 0) {
+          out.push(`${name} has zero size`);
+          continue;
+        }
+        if (r.right > vw + 0.5) out.push(`${name} right=${r.right.toFixed(1)} > innerWidth ${vw}`);
+        if (r.left < -0.5) out.push(`${name} left=${r.left.toFixed(1)} < 0`);
+        if (r.right > lr.right + 0.5 || r.left < lr.left - 0.5 || r.bottom > lr.bottom + 0.5 || r.top < lr.top - 0.5) {
+          out.push(`${name} clipped by its tablist`);
+        }
+      }
+      if (list.scrollWidth > list.clientWidth + 0.5) out.push(`tablist scrolls horizontally (${list.scrollWidth} > ${list.clientWidth})`);
+    }
+    return out;
+  });
+  expect(problems, `${label}: workspace tabs clipped or off-screen`).toEqual([]);
 }
 
 async function assertTouchTargets(page: Page, label: string) {
@@ -180,33 +225,47 @@ async function contrastViolations(page: Page): Promise<string[]> {
   });
 }
 
+// Screenshots come from one preset; the geometry and a11y floor runs on every preset, so the
+// matrix is 4 presets x 4 viewports x 2 themes = 32 combinations, each across all 5 views.
+const SCREENSHOT_PROFILE: (typeof PROFILES)[number] = "ethena-compliance-saas";
+
 test.describe("multi-viewport layout, a11y floor, and screenshots", () => {
-  for (const vp of VIEWPORTS) {
-    for (const theme of THEMES) {
-      test(`${vp.name} ${theme}: no overflow, no clipping, touch floor, AA contrast`, async ({ page }) => {
-        await page.setViewportSize({ width: vp.width, height: vp.height });
-        const errors = trackConsoleErrors(page);
-        await open(page, `profile=ethena-compliance-saas&theme=${theme}&view=queue`);
-        await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-        await expect(page.locator("html")).toHaveAttribute("data-mode", theme === "dark" ? "night" : "day");
+  for (const profile of PROFILES) {
+    for (const vp of VIEWPORTS) {
+      for (const theme of THEMES) {
+        test(`${profile} ${vp.name} ${theme}: no overflow, no clipping, touch floor, AA contrast`, async ({ page }) => {
+          await page.setViewportSize({ width: vp.width, height: vp.height });
+          const errors = trackConsoleErrors(page);
+          await open(page, `profile=${profile}&theme=${theme}&view=queue`);
+          await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+          await expect(page.locator("html")).toHaveAttribute("data-mode", theme === "dark" ? "night" : "day");
+          await expect(page.getByTestId("profile-switcher")).toHaveValue(profile);
 
-        for (const view of VIEWS) {
-          await page.getByTestId(`tab-${view}`).click();
-          await expect(page.getByTestId(`tab-${view}`)).toHaveAttribute("aria-selected", "true");
-          const label = `${vp.name}/${theme}/${view}`;
-          await assertNoHorizontalOverflow(page, label);
-          await assertHeaderNotClipped(page, label);
-          await assertTabsDoNotOverlap(page, label);
-          if (vp.width <= 768) await assertTouchTargets(page, label);
-          const bad = await contrastViolations(page);
-          expect(bad, `${label}: WCAG AA contrast violations`).toEqual([]);
-        }
+          // First paint: all five tabs visible and unclipped before any interaction.
+          await assertTabsVisible(page, `${profile}/${vp.name}/${theme}/first-paint`);
 
-        await page.getByTestId("tab-queue").click();
-        await page.evaluate(() => window.scrollTo(0, 0));
-        await page.screenshot({ path: join(SHOTS, `${vp.name}-${theme}.png`), fullPage: vp.width < 1440 });
-        expect(errors, "console errors").toEqual([]);
-      });
+          for (const view of VIEWS) {
+            await page.getByTestId(`tab-${view}`).click();
+            await expect(page.getByTestId(`tab-${view}`)).toHaveAttribute("aria-selected", "true");
+            const label = `${profile}/${vp.name}/${theme}/${view}`;
+            await assertNoHorizontalOverflow(page, label);
+            await assertHeaderNotClipped(page, label);
+            await assertTabsDoNotOverlap(page, label);
+            await assertTabsVisible(page, label);
+            if (vp.width <= 768) await assertTouchTargets(page, label);
+            const bad = await contrastViolations(page);
+            expect(bad, `${label}: WCAG AA contrast violations`).toEqual([]);
+          }
+
+          await page.getByTestId("tab-queue").click();
+          await expect(page.getByTestId("avg-triage-latency")).toHaveText(/^\d+(m \d{2})?s$/);
+          if (profile === SCREENSHOT_PROFILE) {
+            await page.evaluate(() => window.scrollTo(0, 0));
+            await page.screenshot({ path: join(SHOTS, `${vp.name}-${theme}.png`), fullPage: vp.width < 1440 });
+          }
+          expect(errors, "console errors").toEqual([]);
+        });
+      }
     }
   }
 });

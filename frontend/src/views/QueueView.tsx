@@ -25,10 +25,12 @@ export function QueueView() {
       <Card className="p-4 sm:p-5" aria-labelledby="tenant-heading">
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
           <div className="min-w-0">
-            <p className="eyebrow">Active tenant · {profile.short_label} preset · {profile.archetype}</p>
-            <h1 id="tenant-heading" className="mt-1 flex min-w-0 items-center gap-2 text-2xl font-semibold tracking-tight text-ink">
-              <Building2 aria-hidden className="size-6 shrink-0 text-accent-text" />
-              <span className="min-w-0 truncate" data-testid="tenant-name">
+            <p className="eyebrow whitespace-nowrap" title={`${profile.short_label} preset · ${profile.archetype}`}>
+              Active tenant · {profile.short_label}
+            </p>
+            <h1 id="tenant-heading" className="mt-1 flex min-w-0 items-start gap-2 text-2xl font-semibold tracking-tight text-ink">
+              <Building2 aria-hidden className="mt-1 size-6 shrink-0 text-accent-text" />
+              <span className="min-w-0 break-words" style={{ textWrap: "balance" }} data-testid="tenant-name">
                 {tenant.name}
               </span>
             </h1>
@@ -48,7 +50,11 @@ export function QueueView() {
           <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4 lg:min-w-[34rem]">
             <Kpi label="Health score" value={`${tenant.health_score}/100`} tone={healthTone} size="lg" />
             <Kpi label="Open blockers" value={tenant.open_blockers} tone={tenant.open_blockers ? "block" : "pass"} size="lg" />
-            <Kpi label="Avg triage latency" value={tenant.avg_triage_latency_s === null ? "—" : formatSeconds(tenant.avg_triage_latency_s)} size="lg" />
+            <Kpi
+              label="Avg triage latency"
+              value={<span className="tabular-nums" data-testid="avg-triage-latency">{formatSeconds(tenant.avg_triage_latency_s ?? 0)}</span>}
+              size="lg"
+            />
             <Kpi label="SHA-256 receipts" value={tenant.receipt_count} tone="accent" size="lg" />
           </dl>
         </div>
@@ -75,9 +81,11 @@ export function QueueView() {
           eyebrow="Onboarding health queue"
           title="Integration alerts"
           description={profile.primary_workflow}
+          actionsClassName="w-full sm:w-auto"
           actions={
             <Segmented<Filter>
               label="Filter alerts by type"
+              className="grid w-full grid-cols-2 sm:inline-flex sm:w-auto"
               value={filter}
               onChange={setFilter}
               options={(["all", "saml", "scim", "webhook"] as const).map((k) => ({

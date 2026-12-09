@@ -10,6 +10,7 @@ import {
   epochSeconds,
   getSeed,
   rotatedSecretFor,
+  seededTriageLatencyS,
   samlBaseSpec,
   scimWithFault,
   signingSecretFor,
@@ -17,6 +18,7 @@ import {
   type ProfileSeed,
 } from "./fixtures";
 import { ReceiptLedger } from "./ledger";
+import { PRESET_KPIS, roiCards } from "./roi";
 import { countPiiLeaks } from "./redact";
 import { buildSamlXml, DEMO_NOW, inspectSaml, SamlParseError } from "./saml";
 import { reconcileScim } from "./scim";
@@ -42,7 +44,7 @@ import {
   type WebhookReplayRequest,
   type WebhookReplayResult,
 } from "./types";
-import { replayWebhook } from "./webhook";
+import { replayWebhook, SIGNING_SCHEME, signingInput } from "./webhook";
 
 const TAGS: Record<ProfileId, string> = {
   "ethena-compliance-saas": "ETH",
@@ -77,7 +79,8 @@ async function materializeProfile(p: ProfileSeed): Promise<Profile> {
         expected_fault: w.fault,
         url: webhookUrl(p, w.path),
         http_status: w.http_status,
-        received_signature: await hmacSha256Hex(secret, `${timestamp}.${payload}`),
+        // Same scheme as the live backend: "sha256=" + HMAC-SHA256 over the canonical JSON body.
+        received_signature: `sha256=${await hmacSha256Hex(secret, signingInput(payload))}`,
         signing_secret: signingSecretFor(p),
         oauth_scopes: w.oauth_scopes,
         required_scopes: w.required_scopes,
@@ -86,6 +89,7 @@ async function materializeProfile(p: ProfileSeed): Promise<Profile> {
         latency_ms: w.latency_ms,
         attempts: w.attempts,
         retry_after_s: w.retry_after_s,
+        signing_scheme: SIGNING_SCHEME,
       };
     }),
   );
@@ -95,8 +99,8 @@ async function materializeProfile(p: ProfileSeed): Promise<Profile> {
     short_label: p.short_label,
     archetype: p.archetype,
     primary_workflow: p.primary_workflow,
-    tenant: { ...p.tenant, open_blockers: 0, avg_triage_latency_s: 0, receipt_count: 0 },
-    roi: p.roi,
+    tenant: { ...p.tenant, open_blockers: 0, avg_triage_latency_s: seededTriageLatencyS(p.id), receipt_count: 0 },
+    roi: roiCards(PRESET_KPIS[p.id]),
     samples: {
       saml: p.saml.map((s, i) => ({
         id: s.id,
@@ -170,11 +174,10 @@ export class MockEngine {
   }
 
   private tenantFor(seed: ProfileSeed, alerts: AlertEvent[]): TenantSummary {
-    const lat = alerts.reduce((s, a) => s + (a.triage_latency_s ?? 0), 0) / Math.max(alerts.length, 1);
     return {
       ...seed.tenant,
       open_blockers: alerts.filter((a) => a.severity === "block").length,
-      avg_triage_latency_s: Math.round(lat),
+      avg_triage_latency_s: seededTriageLatencyS(seed.id),
       receipt_count: this.ledger.list().filter((r) => r.profile === seed.id).length,
     };
   }

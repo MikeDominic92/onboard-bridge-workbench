@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { ArrowRight, Download, FlaskConical, ShieldCheck } from "lucide-react";
+import { Download, FlaskConical, ShieldCheck } from "lucide-react";
 import { useWorkbench } from "../state";
 import type { Theme } from "../lib/types";
 import { downloadText } from "../lib/download";
@@ -60,10 +60,18 @@ const PROOF_ANCHOR: Array<{ value: string; label: string }> = [
   { value: "5x", label: "Monthly throughput" },
   { value: "47%", label: "Zero-edit rate" },
   { value: "3", label: "Reopened" },
-  { value: "942", label: "Page KB" },
+  { value: "942", label: "KB pages" },
   { value: "231", label: "SHA-256 receipts" },
-  { value: "1,170", label: "Run eval lab · BSS 0.708" },
+  { value: "1,170", label: "Eval lab runs" },
+  { value: "0.708", label: "Eval lab BSS" },
 ];
+
+/** Split a contract summary ("a · b · c") into chips; never leaves a wrapped leading middle dot. */
+const contractParts = (text: string): string[] =>
+  text
+    .split(/\s+·\s+/)
+    .map((t) => t.trim())
+    .filter(Boolean);
 
 export function ArchitectureView({ theme }: { theme: Theme }) {
   const wb = useWorkbench();
@@ -102,17 +110,17 @@ export function ArchitectureView({ theme }: { theme: Theme }) {
         { label: "Email ≤ 150w", value: pct(evals.email_word_limit_compliance), sub: ci(evals, "email_word_limit_compliance") },
         { label: "Jargon-free", value: pct(evals.jargon_free_score), sub: "Gate ≥ 95%" },
         { label: "PII leak rate", value: pct(evals.pii_leak_rate, 2), sub: ci(evals, "pii_leak_rate") },
-        { label: "Brier skill", value: evals.brier_skill_score.toFixed(3), sub: "vs. base-rate forecast" },
+        { label: "Brier skill", value: evals.brier_skill_score.toFixed(3), sub: "vs. base rate" },
       ]
     : [];
 
   return (
-    <div className="flex min-w-0 flex-col gap-3" data-testid="architecture-view">
+    <div className="flex min-w-0 flex-col gap-3 lg:gap-4" data-testid="architecture-view">
       <header className="card surface-matte flex min-w-0 flex-wrap items-center justify-between gap-3 px-4 py-3">
         <div className="min-w-0">
           <p className="eyebrow">Architecture &amp; Proof</p>
           <h1 className="text-lg font-semibold tracking-tight text-ink" style={{ textWrap: "balance" }}>
-            OnboardBridge — Deterministic B2B Onboarding &amp; Integration Control Plane
+            OnboardBridge: Deterministic B2B Onboarding &amp; Integration Control Plane
           </h1>
         </div>
         <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -125,8 +133,8 @@ export function ArchitectureView({ theme }: { theme: Theme }) {
         </div>
       </header>
 
-      <div className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <section className="card surface-matte min-w-0 p-3" aria-label="Interactive pipeline graph">
+      <div className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-4">
+        <section className="card surface-matte flex min-w-0 flex-col justify-center px-3 py-5 lg:py-11" aria-label="Interactive pipeline graph">
           <PipelineSvg
             layout={wide ? "horizontal" : "vertical"}
             selected={selected}
@@ -155,17 +163,20 @@ export function ArchitectureView({ theme }: { theme: Theme }) {
             <p className="kpi text-xl font-semibold tabular-nums text-accent-text">{metric.value}</p>
             <p className="text-xs text-muted tabular-nums">{metric.label}</p>
           </div>
-          <dl className="grid min-w-0 gap-1.5 text-xs">
-            <div className="min-w-0">
+          <dl className="grid min-w-0 text-xs" data-testid="arch-contract">
+            <div className="min-w-0 pb-2">
               <dt className="font-medium text-muted">Input</dt>
-              <dd className="mono overflow-x-auto text-ink">{stage.input}</dd>
+              <dd className="mono mt-0.5 break-words text-ink">{stage.input}</dd>
             </div>
-            <div className="flex items-center gap-1 text-muted" aria-hidden>
-              <ArrowRight className="size-3.5" />
-            </div>
-            <div className="min-w-0">
+            <div className="min-w-0 border-t border-line pt-2">
               <dt className="font-medium text-muted">Output</dt>
-              <dd className="mono overflow-x-auto text-ink">{stage.output}</dd>
+              <dd className="mt-1 flex min-w-0 flex-wrap gap-1">
+                {contractParts(stage.output).map((part) => (
+                  <span key={part} className="mono inset max-w-full break-words px-1.5 py-0.5 text-[11px] leading-snug text-ink">
+                    {part}
+                  </span>
+                ))}
+              </dd>
             </div>
           </dl>
           <p className="text-xs text-ink-2 tabular-nums">
@@ -175,8 +186,8 @@ export function ArchitectureView({ theme }: { theme: Theme }) {
         </aside>
       </div>
 
-      <div className="grid min-w-0 gap-3 lg:grid-cols-2">
-        <section className="card surface-matte min-w-0 px-4 py-3" aria-labelledby="arch-eval-title" data-testid="arch-eval-panel">
+      <div className="grid min-w-0 gap-3 lg:grid-cols-2 lg:gap-4">
+        <section className="card surface-matte min-w-0 px-4 py-3 lg:py-5" aria-labelledby="arch-eval-title" data-testid="arch-eval-panel">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <h2 id="arch-eval-title" className="flex items-center gap-2 text-sm font-semibold text-ink">
               <FlaskConical aria-hidden className="size-4 text-accent-text" />
@@ -192,13 +203,13 @@ export function ArchitectureView({ theme }: { theme: Theme }) {
               <div key={m.label} className="min-w-0">
                 <dt className="text-xs font-medium text-muted">{m.label}</dt>
                 <dd className="kpi text-lg font-semibold tabular-nums text-ink">{m.value}</dd>
-                <dd className="text-[11px] text-muted tabular-nums">{m.sub}</dd>
+                <dd className="whitespace-nowrap text-[11px] text-muted tabular-nums">{m.sub}</dd>
               </div>
             ))}
           </dl>
         </section>
 
-        <section className="card surface-matte min-w-0 px-4 py-3" aria-labelledby="arch-proof-title" data-testid="arch-proof-panel">
+        <section className="card surface-matte min-w-0 px-4 py-3 lg:py-5" aria-labelledby="arch-proof-title" data-testid="arch-proof-panel">
           <h2 id="arch-proof-title" className="mb-2 flex items-center gap-2 text-sm font-semibold text-ink">
             <ShieldCheck aria-hidden className="size-4 text-accent-text" />
             Verified Production Operations Proof Anchor
@@ -219,5 +230,5 @@ export function ArchitectureView({ theme }: { theme: Theme }) {
 
 function ci(evals: { metrics: Array<{ key: string; ci_low: number; ci_high: number }> }, key: string): string {
   const m = evals.metrics.find((x) => x.key === key);
-  return m ? `95% CI ${pct(m.ci_low, 1)}–${pct(m.ci_high, 1)}` : "Wilson 95% CI";
+  return m ? `CI ${pct(m.ci_low, 1)} to ${pct(m.ci_high, 1)}` : "Wilson 95% CI";
 }

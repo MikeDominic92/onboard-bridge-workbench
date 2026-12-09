@@ -112,7 +112,7 @@ export const STAGES: Stage[] = [
     title: ["Webhook HMAC &", "20-Line Repro"],
     tag: "Constant-time verify",
     column: "Analyze",
-    invariant: "Recomputes HMAC-SHA256 over timestamp + raw body, compares in constant time, classifies 4xx / 5xx, and emits a scrubbed 20-line urllib repro.",
+    invariant: "Recomputes HMAC-SHA256 over the canonical sorted-key JSON body, compares in constant time, classifies 4xx / 5xx, and emits a scrubbed 20-line urllib repro.",
     input: "Delivery: status, signature, scopes, body",
     output: "Verdict · retry plan · repro.py (20 lines)",
     metric: (c) => ({ value: slice(c, "webhook"), label: "Webhook root causes passed" }),

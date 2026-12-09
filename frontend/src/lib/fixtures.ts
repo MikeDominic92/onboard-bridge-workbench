@@ -713,6 +713,16 @@ export function getSeed(id: string): ProfileSeed {
   return PROFILE_SEEDS.find((p) => p.id === id) ?? (PROFILE_SEEDS[0] as ProfileSeed);
 }
 
+/**
+ * Deterministic average triage latency (whole seconds) across every seeded alert of a preset.
+ * Shared by the standalone engine and the live adapter so both modes show the same number.
+ */
+export function seededTriageLatencyS(id: string): number {
+  const seed = getSeed(id);
+  const all = [...seed.saml, ...seed.scim, ...seed.webhooks].map((s) => s.alert.triage_latency_s);
+  return Math.round(all.reduce((a, b) => a + b, 0) / Math.max(all.length, 1));
+}
+
 /* ---------------- SAML ---------------- */
 
 export function samlBaseSpec(p: ProfileSeed, seedOffset = 0): SamlFixtureSpec {

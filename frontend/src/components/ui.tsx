@@ -62,12 +62,14 @@ export function CardHeader({
   eyebrow,
   id,
   actions,
+  actionsClassName,
   description,
 }: {
   title: ReactNode;
   eyebrow?: ReactNode;
   id?: string;
   actions?: ReactNode;
+  actionsClassName?: string;
   description?: ReactNode;
 }) {
   return (
@@ -79,7 +81,7 @@ export function CardHeader({
         </h2>
         {description ? <p className="mt-1 text-sm text-ink-2">{description}</p> : null}
       </div>
-      {actions ? <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">{actions}</div> : null}
+      {actions ? <div className={cx("flex min-w-0 max-w-full flex-wrap items-center gap-2", actionsClassName)}>{actions}</div> : null}
     </div>
   );
 }
@@ -134,14 +136,17 @@ export function Segmented<T extends string>({
   value,
   options,
   onChange,
+  className,
 }: {
   label: string;
   value: T;
   options: Array<{ value: T; label: string; icon?: ReactNode }>;
   onChange: (v: T) => void;
+  /** Layout override for the group container (defaults to a wrapping inline row). */
+  className?: string;
 }) {
   return (
-    <div role="group" aria-label={label} className="inline-flex max-w-full flex-wrap gap-1 rounded-l border border-line bg-inset p-1">
+    <div role="group" aria-label={label} className={cx("max-w-full gap-1 rounded-l border border-line bg-inset p-1", className ?? "inline-flex flex-wrap")}>
       {options.map((o) => (
         <button
           key={o.value}

@@ -378,18 +378,40 @@
   .tab[data-active] {
     color: var(--accent-text);
   }
+  .tab-list {
+    overflow-x: auto;
+  }
   .tab-indicator {
     position: absolute;
-    bottom: 0;
+    top: 0;
     left: 0;
     height: 2px;
     border-radius: 2px;
     width: var(--active-tab-width);
-    translate: var(--active-tab-left) 0;
+    /* Track the active tab's row too, so the underline stays correct when tabs wrap on phones. */
+    translate: var(--active-tab-left) calc(var(--active-tab-top, 0px) + var(--active-tab-height, var(--touch-min)) - 2px);
     background-color: var(--accent-text);
     transition:
       translate var(--dur-base) var(--ease-out),
       width var(--dur-base) var(--ease-out);
+  }
+  /* Phones (320px and 390px): every workspace tab visible on first paint as a 2-row wrap,
+     never a clipped horizontal scroller. Each tab keeps the 44x44px touch floor. */
+  @media (max-width: 639.98px) {
+    .tab-list {
+      width: 100%;
+      flex-wrap: wrap;
+      gap: 0.25rem;
+      overflow: visible;
+    }
+    .tab {
+      flex: 1 1 auto;
+      justify-content: center;
+      gap: 0.35rem;
+      min-height: var(--touch-min);
+      padding-inline: 0.5rem;
+      font-size: 0.8125rem;
+    }
   }
 
   /* ---------- Dialogs ---------- */

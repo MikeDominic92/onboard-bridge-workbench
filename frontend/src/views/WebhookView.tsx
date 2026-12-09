@@ -4,6 +4,7 @@ import { useWorkbench } from "../state";
 import { api } from "../lib/api";
 import { errorMessage, usePreloadedSample, type ErrorInfo } from "../hooks";
 import type { WebhookReplayResult, WebhookSample } from "../lib/types";
+import { SIGNING_SCHEME } from "../lib/webhook";
 import { copyText, downloadText } from "../lib/download";
 import { Button, Card, CardHeader, EmptyState, ErrorNote, Field, Kpi, StatusBadge } from "../components/ui";
 
@@ -106,7 +107,7 @@ export function WebhookView() {
               </p>
               <p className="text-muted">
                 Timestamp <span className="mono text-ink">{sample.timestamp}</span> · signing input{" "}
-                <span className="mono text-ink">{sample.signing_scheme ?? 'timestamp + "." + raw body'}</span>
+                <span className="mono text-ink">{sample.signing_scheme ?? SIGNING_SCHEME}</span>
               </p>
             </div>
             <dl className="grid grid-cols-3 gap-3">

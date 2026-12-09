@@ -7,8 +7,28 @@ import type { Status, WebhookFaultCode, WebhookReplayRequest, WebhookReplayResul
 
 export const REPRO_LINE_TARGET = 20;
 
-export function signingInput(timestamp: string, payload: string): string {
-  return `${timestamp}.${payload}`;
+/** Signing scheme shared with backend/app/services/webhook_replay.py (live FastAPI). */
+export const SIGNING_SCHEME = '"sha256=" + hex(canonical JSON body)';
+
+/** Canonical JSON: recursively sorted keys, no whitespace (Python `json.dumps(sort_keys=True, separators=(",", ":"))`). */
+export function canonicalJson(value: unknown): string {
+  return JSON.stringify(value, (_key, v: unknown) =>
+    v && typeof v === "object" && !Array.isArray(v)
+      ? Object.fromEntries(Object.entries(v as Record<string, unknown>).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+      : v,
+  );
+}
+
+/**
+ * HMAC-SHA256 signing input: the canonical JSON body, exactly as the live backend computes it
+ * (`canonical_body`). A body that is not valid JSON is signed as its raw text, as on the server.
+ */
+export function signingInput(payload: string): string {
+  try {
+    return canonicalJson(JSON.parse(payload));
+  } catch {
+    return payload;
+  }
 }
 
 const CLASSIFICATION: Record<WebhookFaultCode, { status: Status; text: string; retry: string }> = {
@@ -82,7 +102,7 @@ export function buildPythonRepro(opts: {
     `BODY = ${pyBytes(opts.payload)}`,
     `TS = ${pyStr(opts.timestamp)}`,
     `SCOPES = ${pyStr(opts.grantedScopes.join(" "))}  # required: ${opts.requiredScopes.join(" ") || "none"}`,
-    `SIG = hmac.new(SECRET, TS.encode() + b"." + BODY, hashlib.sha256).hexdigest()`,
+    `SIG = hmac.new(SECRET, BODY, hashlib.sha256).hexdigest()  # canonical sorted-key JSON body`,
     `RECEIVED = ${pyStr(opts.receivedSignature)}  # seen on the failing delivery (pre-redaction body)`,
     `print("hmac_match:", hmac.compare_digest(SIG, RECEIVED))`,
     `HEADERS = {"Content-Type": "application/json", "X-Signature-256": "sha256=" + SIG, "X-Timestamp": TS, "X-OAuth-Scopes": SCOPES}`,
@@ -107,12 +127,13 @@ export async function replayWebhook(
   signingSecret: string,
   evidenceId: string,
 ): Promise<WebhookReplayResult> {
-  const expected = await hmacSha256Hex(signingSecret, signingInput(req.timestamp, req.payload));
+  const body = signingInput(req.payload);
+  const expected = await hmacSha256Hex(signingSecret, body);
   const received = req.received_signature.trim().replace(/^sha256=/i, "").toLowerCase();
   const match = timingSafeEqual(expected, received);
   const missing = req.required_scopes.filter((s) => !req.oauth_scopes.includes(s));
   const fault = classifyWebhook(req.http_status, match, missing);
-  const redactedPayload = redactPii(req.payload);
+  const redactedPayload = redactPii(body);
   const redactedUrl = redactPii(req.url);
   const script = buildPythonRepro({
     evidenceId,

@@ -39,6 +39,9 @@ import type {
   WebhookReplayResult,
   WebhookSample,
 } from "./types";
+import { seededTriageLatencyS } from "./fixtures";
+import { roiCards } from "./roi";
+import { SIGNING_SCHEME } from "./webhook";
 
 export class LiveContractError extends Error {
   constructor(endpoint: string, detail: string) {
@@ -126,7 +129,7 @@ function severityToStatus(sev: string): Status {
 
 /* ------------------------------------------------------------------ tenant, profiles, events */
 
-function tenantSummary(endpoint: string, body: Obj, receiptCount: number): TenantSummary {
+function tenantSummary(endpoint: string, profile: ProfileId, body: Obj, receiptCount: number): TenantSummary {
   const tenant = need(endpoint, body["tenant"], "tenant");
   const summary = isObj(body["summary"]) ? body["summary"] : {};
   const kpis = isObj(summary["kpis"]) ? summary["kpis"] : {};
@@ -135,12 +138,14 @@ function tenantSummary(endpoint: string, body: Obj, receiptCount: number): Tenan
   return {
     name: str(endpoint, tenant, "name"),
     domain: str(endpoint, tenant, "domain"),
-    idp: optStr(tenant, "primary_idp", "—"),
-    hris: optStr(tenant, "hris_source", "—"),
+    idp: optStr(tenant, "primary_idp", "Unknown"),
+    hris: optStr(tenant, "hris_source", "Unknown"),
     stage: `Integration ${health}`,
     health_score: pct.length ? Math.round(pct.reduce((a, b) => a + b, 0) / pct.length) : 0,
     open_blockers: optNum(summary, "open_blockers"),
-    avg_triage_latency_s: null, // the live API does not record triage timing
+    // The live API records no per-event triage timing, so use the preset's deterministic seeded
+    // triage average (the same number the standalone engine shows for this preset).
+    avg_triage_latency_s: seededTriageLatencyS(profile),
     receipt_count: receiptCount,
   };
 }
@@ -180,7 +185,7 @@ function eventsOf(endpoint: string, body: Obj): AlertEvent[] {
 export function fromEvents(profile: ProfileId, raw: unknown): EventsResponse {
   const ep = "GET /api/events";
   const body = need(ep, raw);
-  return { profile, tenant: tenantSummary(ep, body, objs(body["receipts"]).length), events: eventsOf(ep, body) };
+  return { profile, tenant: tenantSummary(ep, profile, body, objs(body["receipts"]).length), events: eventsOf(ep, body) };
 }
 
 function samlSamples(body: Obj): SamlSample[] {
@@ -236,22 +241,14 @@ function webhookSamples(body: Obj): WebhookSample[] {
       latency_ms: optNum(s, "latency_ms"),
       attempts: optNum(s, "attempt", 1),
       retry_after_s: retry > 0 ? retry : null,
-      signing_scheme: '"sha256=" + hex(canonical JSON body)',
+      signing_scheme: SIGNING_SCHEME,
     };
   });
 }
 
 function roiOf(p: Obj, summary: Obj): Profile["roi"] {
   const kpis = isObj(summary["kpis"]) ? summary["kpis"] : isObj(p["kpis"]) ? p["kpis"] : {};
-  const notes = Array.isArray(p["roi_highlights"]) ? p["roi_highlights"].map(String) : [];
-  const rows: Array<[string, string]> = [
-    ["SAML health", "saml_health_pct"],
-    ["SCIM sync rate", "scim_sync_rate_pct"],
-    ["Webhook delivery", "webhook_delivery_pct"],
-  ];
-  return rows
-    .filter(([, k]) => typeof kpis[k] === "number")
-    .map(([label, k], i) => ({ label, value: `${(kpis[k] as number).toFixed(1)}%`, detail: notes[i] ?? "" }));
+  return roiCards(kpis);
 }
 
 /**
@@ -272,7 +269,7 @@ export function fromProfile(base: Profile, rawProfile: unknown, rawEvents: unkno
     ...base,
     archetype: optStr(p, "archetype", base.archetype),
     primary_workflow: optStr(p, "tagline", base.primary_workflow),
-    tenant: tenantSummary(ep, ev, objs(ev["receipts"]).length),
+    tenant: tenantSummary(ep, base.id, ev, objs(ev["receipts"]).length),
     roi: roi.length ? roi : base.roi,
     samples,
   };
@@ -513,8 +510,9 @@ export const toApproveRequest = (req: CommsApproveRequest) => ({
   notes: req.note,
   evidence_ids: req.evidence_ids,
   fault_code: faultToLive(req.fault_code),
-  // Drafts are only issued for verified root causes (the drafter returns 422 otherwise).
-  verified_root_cause: true,
+  // Only assert a verified root cause for a server-issued draft that cites evidence. The server
+  // re-checks this against its own issued_drafts record and fails closed (HTTP 422) otherwise.
+  verified_root_cause: Boolean(req.draft_id && req.evidence_ids?.length),
 });
 
 export function fromReceipt(raw: unknown): Receipt {
@@ -583,7 +581,7 @@ export function fromEvals(raw: unknown): EvalScorecard {
       key: g.key,
       label: g.label,
       value: v,
-      threshold: t ? `${OPS[optStr(t, "operator")] ?? optStr(t, "operator")} ${optNum(t, "target").toFixed(2)}` : "—",
+      threshold: t ? `${OPS[optStr(t, "operator")] ?? optStr(t, "operator")} ${optNum(t, "target").toFixed(2)}` : "No gate",
       passed: t ? t["met"] === true : true,
       successes: Math.round(v * trials),
       trials,

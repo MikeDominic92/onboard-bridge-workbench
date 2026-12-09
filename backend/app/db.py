@@ -34,6 +34,7 @@ TABLE_NAMES = (
     "saml_diagnostics",
     "scim_sync_runs",
     "webhook_deliveries",
+    "issued_drafts",
     "draft_approvals",
     "audit_receipts",
 )
@@ -174,6 +175,25 @@ class WebhookDelivery(Base):
     delivered_at: Mapped[str] = mapped_column(String(32))
 
 
+class IssuedDraft(Base):
+    """A draft the server itself issued from verified root-cause evidence.
+
+    ``POST /api/comms/approve`` only approves drafts recorded here, so a client can never
+    self-assert ``verified_root_cause`` for text the drafter never produced.
+    """
+
+    __tablename__ = "issued_drafts"
+
+    draft_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    profile_id: Mapped[str] = mapped_column(String(64), index=True)
+    fault_code: Mapped[str] = mapped_column(String(48))
+    evidence_ids_json: Mapped[str] = mapped_column(Text)
+    verified_root_cause: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[str] = mapped_column(String(32))
+    subject: Mapped[str] = mapped_column(String(255))
+    body_sha256: Mapped[str] = mapped_column(String(64))
+
+
 class DraftApproval(Base):
     __tablename__ = "draft_approvals"
 
@@ -288,6 +308,7 @@ def table_counts(session: Session) -> dict[str, int]:
         "integration_events": IntegrationEvent,
         "audit_receipts": AuditReceipt,
         "draft_approvals": DraftApproval,
+        "issued_drafts": IssuedDraft,
     }
     return {name: int(session.scalar(select(func.count()).select_from(model)) or 0) for name, model in models.items()}
 

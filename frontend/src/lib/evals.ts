@@ -121,7 +121,7 @@ export async function runGoldenSuite(): Promise<EvalScorecard> {
     });
     const ts = epochSeconds(`2026-12-07T1${k % 6}:00:00Z`);
     const secret = signingSecretFor(p);
-    const sig = await hmacSha256Hex(label === "HMAC_SIGNATURE_MISMATCH" ? rotatedSecretFor(p) : secret, signingInput(ts, payload));
+    const sig = await hmacSha256Hex(label === "HMAC_SIGNATURE_MISMATCH" ? rotatedSecretFor(p) : secret, signingInput(payload));
     const r = await replayWebhook(
       {
         profile: p.id,
