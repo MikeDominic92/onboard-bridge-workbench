@@ -1,0 +1,109 @@
+@layer tokens, base, materials, components, layouts, responsive, a11y;
+
+@layer tokens {
+  :root,
+  [data-theme="light"] {
+    color-scheme: light;
+    --surface-canvas: oklch(0.975 0.006 85);
+    --surface-card: oklch(0.998 0.002 85);
+    --surface-inset: oklch(0.955 0.007 262);
+    --surface-chrome: oklch(0.988 0.004 85 / 0.84);
+    --ink-primary: oklch(0.205 0.018 255);
+    --ink-secondary: oklch(0.415 0.018 255);
+    --ink-muted: oklch(0.485 0.015 255);
+    --ink-on-accent: oklch(0.995 0.002 255);
+    --border-subtle: oklch(0.875 0.009 255);
+    --border-strong: oklch(0.745 0.014 255);
+    --border-rim: oklch(1 0 0 / 0.85);
+    --accent-primary: oklch(0.445 0.125 262);
+    --accent-primary-hover: oklch(0.385 0.135 262);
+    --accent-primary-soft: oklch(0.935 0.030 262);
+    --accent-focus-ring: oklch(0.465 0.145 262);
+    --status-pass-fg: oklch(0.385 0.118 152);
+    --status-pass-bg: oklch(0.945 0.036 152);
+    --status-warn-fg: oklch(0.435 0.125 72);
+    --status-warn-bg: oklch(0.955 0.048 82);
+    --status-block-fg: oklch(0.445 0.165 24);
+    --status-block-bg: oklch(0.948 0.035 24);
+    --shadow-card: 0 1px 2px oklch(0.205 0.018 255 / 0.05), 0 4px 12px oklch(0.205 0.018 255 / 0.04);
+    --shadow-chrome: 0 1px 0 var(--border-subtle), 0 8px 24px oklch(0.205 0.018 255 / 0.06);
+    --font-sans: "Inter", "Segoe UI", system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", "Consolas", ui-monospace, monospace;
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --radius-pill: 9999px;
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --dur-fast: 140ms;
+    --dur-base: 200ms;
+    --touch-min: 44px;
+  }
+
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --surface-canvas: oklch(0.155 0.014 258);
+    --surface-card: oklch(0.205 0.015 258);
+    --surface-inset: oklch(0.132 0.014 258);
+    --surface-chrome: oklch(0.185 0.016 258 / 0.82);
+    --ink-primary: oklch(0.955 0.008 255);
+    --ink-secondary: oklch(0.785 0.014 255);
+    --ink-muted: oklch(0.685 0.014 255);
+    --ink-on-accent: oklch(0.995 0.002 255);
+    --border-subtle: oklch(0.305 0.016 258);
+    --border-strong: oklch(0.425 0.018 258);
+    --border-rim: oklch(1 0 0 / 0.09);
+    --accent-primary: oklch(0.565 0.135 262);
+    --accent-primary-hover: oklch(0.625 0.135 262);
+    --accent-primary-soft: oklch(0.265 0.048 262);
+    --accent-focus-ring: oklch(0.735 0.125 262);
+    --status-pass-fg: oklch(0.795 0.135 152);
+    --status-pass-bg: oklch(0.255 0.055 152);
+    --status-warn-fg: oklch(0.835 0.135 82);
+    --status-warn-bg: oklch(0.275 0.055 76);
+    --status-block-fg: oklch(0.785 0.145 24);
+    --status-block-bg: oklch(0.265 0.062 24);
+    --shadow-card: inset 0 1px 0 var(--border-rim), 0 4px 16px oklch(0.05 0.01 258 / 0.35);
+    --shadow-chrome: 0 1px 0 var(--border-subtle), 0 8px 24px oklch(0.05 0.01 258 / 0.45);
+  }
+}
+
+@layer materials {
+  .surface-matte {
+    background-color: var(--surface-card);
+    border: 1px solid var(--border-subtle);
+    box-shadow: var(--shadow-card);
+    backdrop-filter: none;
+  }
+  .surface-chrome {
+    background-color: var(--surface-chrome);
+    border-bottom: 1px solid var(--border-subtle);
+    box-shadow: var(--shadow-chrome);
+    backdrop-filter: blur(18px) saturate(165%);
+    -webkit-backdrop-filter: blur(18px) saturate(165%);
+  }
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer a11y {
+  :focus-visible {
+    outline: 2px solid var(--accent-focus-ring);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .surface-chrome {
+      background-color: var(--surface-card);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

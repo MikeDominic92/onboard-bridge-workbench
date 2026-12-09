@@ -1,0 +1,20 @@
+# Ignore runtime, secrets, build caches, and deploy metadata
+.env
+.env.*
+!.env.example
+.netlify/
+*.db
+*.sqlite
+*.sqlite3
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+node_modules/
+frontend/dist/
+e2e/playwright-report/
+e2e/test-results/
+evals/results/*.tmp
+.DS_Store
+Thumbs.db
