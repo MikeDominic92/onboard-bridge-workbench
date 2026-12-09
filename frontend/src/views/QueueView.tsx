@@ -48,7 +48,7 @@ export function QueueView() {
           <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4 lg:min-w-[34rem]">
             <Kpi label="Health score" value={`${tenant.health_score}/100`} tone={healthTone} size="lg" />
             <Kpi label="Open blockers" value={tenant.open_blockers} tone={tenant.open_blockers ? "block" : "pass"} size="lg" />
-            <Kpi label="Avg triage latency" value={formatSeconds(tenant.avg_triage_latency_s)} size="lg" />
+            <Kpi label="Avg triage latency" value={tenant.avg_triage_latency_s === null ? "—" : formatSeconds(tenant.avg_triage_latency_s)} size="lg" />
             <Kpi label="SHA-256 receipts" value={tenant.receipt_count} tone="accent" size="lg" />
           </dl>
         </div>
@@ -117,7 +117,7 @@ export function QueueView() {
                     <p className="mt-1.5 text-sm font-semibold text-ink">{a.title}</p>
                     <p className="mt-0.5 text-sm text-ink-2">{a.detail}</p>
                     <p className="mt-1 text-xs text-muted tabular-nums">
-                      {a.id} · detected {a.detected_at.slice(11, 19)} UTC · triaged in {formatSeconds(a.triage_latency_s)}
+                      {a.id} · detected {a.detected_at.slice(11, 19)} UTC{a.triage_latency_s === null ? "" : ` · triaged in ${formatSeconds(a.triage_latency_s)}`}
                     </p>
                   </div>
                   <Button

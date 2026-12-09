@@ -70,6 +70,8 @@ export function CommsView() {
         note,
         subject,
         body,
+        evidence_ids: draft.escalation.evidence_ids,
+        fault_code: draft.escalation.fault_code,
       });
       setDecision(res);
       await Promise.all([refreshLedger(), refreshEvents()]);
@@ -90,6 +92,8 @@ export function CommsView() {
       const res = await refreshLedger();
       setVerifiedAt(new Date().toLocaleTimeString("en-US", { hour12: false }));
       if (res) notify(res.valid ? `Chain valid: ${res.verified}/${res.total} links verified.` : `Chain broken at receipt #${res.broken_at}.`, res.valid ? "pass" : "block");
+    } catch (e) {
+      notify(`Chain verification failed: ${errorMessage(e).message}`, "block");
     } finally {
       setVerifying(false);
     }
@@ -118,6 +122,7 @@ export function CommsView() {
                 aria-pressed={unverified}
                 onClick={() => setUnverified((v) => !v)}
                 icon={<FileWarning aria-hidden className="size-4" />}
+                className="max-w-full whitespace-normal text-center"
                 data-testid="toggle-unverified"
               >
                 Test Unverified Root Cause Block
@@ -128,6 +133,7 @@ export function CommsView() {
                 disabled={drafting}
                 onClick={() => void generate()}
                 icon={<PenLine aria-hidden className="size-4" />}
+                className="max-w-full whitespace-normal text-center"
                 data-testid="generate-draft"
               >
                 Generate Draft &amp; Escalation
@@ -321,6 +327,7 @@ export function CommsView() {
             disabled={!draft || !approver.trim() || deciding !== null || decided}
             onClick={() => void decide("approve")}
             icon={<UserCheck aria-hidden className="size-4" />}
+            className="max-w-full whitespace-normal text-center"
             data-testid="approve"
           >
             Approve &amp; Sign SHA-256 Receipt
@@ -331,6 +338,7 @@ export function CommsView() {
             disabled={!draft || !approver.trim() || deciding !== null || decided}
             onClick={() => void decide("reject")}
             icon={<XCircle aria-hidden className="size-4" />}
+            className="max-w-full whitespace-normal text-center"
             data-testid="reject"
           >
             Reject Draft
@@ -371,7 +379,15 @@ export function CommsView() {
                   {chain.valid ? `Chain Valid: ${chain.verified}/${chain.total} links verified` : `Chain broken at #${chain.broken_at}`}
                 </span>
               ) : null}
-              <Button variant="secondary" busy={verifying} disabled={verifying} onClick={() => void verifyChain()} icon={<ShieldCheck aria-hidden className="size-4" />} data-testid="verify-chain">
+              <Button
+                variant="secondary"
+                busy={verifying}
+                disabled={verifying}
+                onClick={() => void verifyChain()}
+                icon={<ShieldCheck aria-hidden className="size-4" />}
+                className="max-w-full whitespace-normal text-center"
+                data-testid="verify-chain"
+              >
                 Verify Receipt Chain
               </Button>
             </>

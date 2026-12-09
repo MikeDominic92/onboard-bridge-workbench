@@ -7,13 +7,13 @@ import json
 import sys
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, ClassVar, Optional
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -109,6 +109,21 @@ def _too_big(text: str) -> bool:
 class _Loose(BaseModel):
     model_config = ConfigDict(extra="allow", populate_by_name=True)
 
+    # Backwards-compatible request aliases (workbench field name -> canonical field name). A
+    # canonical field always wins when both are sent; aliases only fill in missing values.
+    ALIASES: ClassVar[dict[str, str]] = {"profile": "profile_id"}
+
+    @model_validator(mode="before")
+    @classmethod
+    def _apply_aliases(cls, data: Any) -> Any:
+        if not isinstance(data, dict):
+            return data
+        out = dict(data)
+        for alias, canonical in cls.ALIASES.items():
+            if out.get(canonical) is None and out.get(alias) is not None:
+                out[canonical] = out[alias]
+        return out
+
 
 class SamlInspectRequest(_Loose):
     raw_xml: Optional[str] = Field(default=None, alias="raw_xml")
@@ -143,6 +158,8 @@ class WebhookReplayRequest(_Loose):
 
 
 class DraftRequest(_Loose):
+    ALIASES: ClassVar[dict[str, str]] = {"profile": "profile_id", "root_cause_verified": "verified_root_cause"}
+
     profile_id: Optional[str] = None
     fault_code: str
     verified_root_cause: bool = False
@@ -152,6 +169,8 @@ class DraftRequest(_Loose):
 
 
 class ApproveRequest(_Loose):
+    ALIASES: ClassVar[dict[str, str]] = {"profile": "profile_id", "note": "notes"}
+
     profile_id: Optional[str] = None
     decision: str = "approved"
     approver: str = "Demo Approver"
@@ -166,6 +185,7 @@ class ApproveRequest(_Loose):
 
 
 VALID_DECISIONS = ("approved", "rejected", "changes_requested")
+DECISION_ALIASES = {"approve": "approved", "reject": "rejected"}
 
 
 # --------------------------------------------------------------------------- 1. health
@@ -413,6 +433,7 @@ def comms_draft(req: DraftRequest) -> dict[str, Any]:
 def comms_approve(req: ApproveRequest, session: Session = Depends(get_session)) -> dict[str, Any]:
     prof = _require_profile(req.profile_id)
     decision = (req.decision or "").strip().lower()
+    decision = DECISION_ALIASES.get(decision, decision)
     if decision not in VALID_DECISIONS:
         raise HTTPException(status_code=422, detail={"code": "INVALID_DECISION", "message": f"decision must be one of {list(VALID_DECISIONS)}."})
     body = req.body if req.body is not None else (req.email_body or "")

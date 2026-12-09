@@ -170,7 +170,7 @@ export class MockEngine {
   }
 
   private tenantFor(seed: ProfileSeed, alerts: AlertEvent[]): TenantSummary {
-    const lat = alerts.reduce((s, a) => s + a.triage_latency_s, 0) / Math.max(alerts.length, 1);
+    const lat = alerts.reduce((s, a) => s + (a.triage_latency_s ?? 0), 0) / Math.max(alerts.length, 1);
     return {
       ...seed.tenant,
       open_blockers: alerts.filter((a) => a.severity === "block").length,

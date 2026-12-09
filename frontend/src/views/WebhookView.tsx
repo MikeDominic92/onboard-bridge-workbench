@@ -106,7 +106,7 @@ export function WebhookView() {
               </p>
               <p className="text-muted">
                 Timestamp <span className="mono text-ink">{sample.timestamp}</span> · signing input{" "}
-                <span className="mono text-ink">timestamp + "." + raw body</span>
+                <span className="mono text-ink">{sample.signing_scheme ?? 'timestamp + "." + raw body'}</span>
               </p>
             </div>
             <dl className="grid grid-cols-3 gap-3">

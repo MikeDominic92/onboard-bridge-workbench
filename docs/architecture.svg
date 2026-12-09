@@ -1,0 +1,143 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900" role="img" aria-labelledby="ob-title ob-desc">
+<title id="ob-title">OnboardBridge architecture and proof card</title>
+<desc id="ob-desc">Profile switcher, synthetic trace store, PII redaction gate, SAML, SCIM and webhook inspectors, evidence bundle, under-150-word comms drafter, human approval gate, and SHA-256 audit ledger. Proof: 50/50 Golden Evals, 0.00 PII Leak, 100% &lt;=150w, Wilson 95% CI, SHA-256 Chain.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#434EA8"/></marker></defs>
+<rect x="0" y="0" width="1440" height="900" rx="0" fill="#F7F6F3"/>
+<text x="48.0" y="70.0" font-family="Inter, system-ui, sans-serif" font-size="34" font-weight="700" fill="#1A1D26" text-anchor="start" style="font-variant-numeric: tabular-nums">OnboardBridge</text>
+<text x="48.0" y="100.0" font-family="Inter, system-ui, sans-serif" font-size="17" font-weight="500" fill="#454C56" text-anchor="start" style="font-variant-numeric: tabular-nums">Integration workbench for Compliance, HRIS, SAML 2.0, SCIM and webhooks</text>
+<text x="48.0" y="126.0" font-family="Inter, system-ui, sans-serif" font-size="13" font-weight="400" fill="#596068" text-anchor="start" style="font-variant-numeric: tabular-nums">Deterministic mock mode  ·  zero login  ·  zero paid API keys  ·  RFC 2606 synthetic data  ·  seed=20261207</text>
+<rect x="1207.191" y="51" width="184.809" height="20" rx="10" fill="#DCF4E1" stroke="#005420" stroke-width="1"/>
+<text x="1299.6" y="65.0" font-family="Inter, system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#005420" text-anchor="middle" letter-spacing="0.6" style="font-variant-numeric: tabular-nums">ARCHITECTURE AND PROOF</text>
+<line x1="48" y1="142" x2="1392" y2="142" stroke="#D2D6DC" stroke-width="1"/>
+<rect x="48" y="158" width="1344" height="384" rx="12" fill="#FFFFFF" stroke="#D2D6DC" stroke-width="1"/>
+<text x="72.0" y="190.0" font-family="Inter, system-ui, sans-serif" font-size="11.5" font-weight="700" fill="#434EA8" text-anchor="start" letter-spacing="1.2" style="font-variant-numeric: tabular-nums">1  INGEST</text>
+<rect x="252.611" y="173" width="79.389" height="20" rx="10" fill="#DCF4E1" stroke="#005420" stroke-width="1"/>
+<text x="292.3" y="187.0" font-family="Inter, system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#005420" text-anchor="middle" letter-spacing="0.6" style="font-variant-numeric: tabular-nums">PII 0.00</text>
+<text x="417.0" y="190.0" font-family="Inter, system-ui, sans-serif" font-size="11.5" font-weight="700" fill="#434EA8" text-anchor="start" letter-spacing="1.2" style="font-variant-numeric: tabular-nums">2  DIAGNOSE</text>
+<rect x="552.431" y="173" width="124.56900000000002" height="20" rx="10" fill="#FFEECC" stroke="#7A4200" stroke-width="1"/>
+<text x="614.7" y="187.0" font-family="Inter, system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#7A4200" text-anchor="middle" letter-spacing="0.6" style="font-variant-numeric: tabular-nums">19 FAULT CODES</text>
+<text x="762.0" y="190.0" font-family="Inter, system-ui, sans-serif" font-size="11.5" font-weight="700" fill="#434EA8" text-anchor="start" letter-spacing="1.2" style="font-variant-numeric: tabular-nums">3  EVIDENCE</text>
+<rect x="874.841" y="173" width="147.159" height="20" rx="10" fill="#FFE5E2" stroke="#9B1721" stroke-width="1"/>
+<text x="948.4" y="187.0" font-family="Inter, system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#9B1721" text-anchor="middle" letter-spacing="0.6" style="font-variant-numeric: tabular-nums">422 IF UNVERIFIED</text>
+<text x="1107.0" y="190.0" font-family="Inter, system-ui, sans-serif" font-size="11.5" font-weight="700" fill="#434EA8" text-anchor="start" letter-spacing="1.2" style="font-variant-numeric: tabular-nums">4  DRAFT AND SEAL</text>
+<rect x="1267.7" y="173" width="99.3" height="20" rx="10" fill="#FFEECC" stroke="#7A4200" stroke-width="1"/>
+<text x="1317.4" y="187.0" font-family="Inter, system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#7A4200" text-anchor="middle" letter-spacing="0.6" style="font-variant-numeric: tabular-nums">HUMAN GATE</text>
+<rect x="72" y="210" width="260" height="76" rx="8" fill="#FFFFFF" stroke="#A7ADB5" stroke-width="1"/>
+<rect x="72" y="222" width="3" height="52" rx="1.5" fill="#434EA8"/>
+<text x="90.0" y="236.0" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="600" fill="#1A1D26" text-anchor="start" style="font-variant-numeric: tabular-nums">Profile Switcher</text>
+<text x="90.0" y="257.0" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="400" fill="#454C56" text-anchor="start" style="font-variant-numeric: tabular-nums">4 presets, ?profile=&lt;id&gt;</text>
+<text x="90.0" y="274.0" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="400" fill="#454C56" text-anchor="start" style="font-variant-numeric: tabular-nums">Zero code forks, under 1s</text>
+<rect x="72" y="308" width="260" height="76" rx="8" fill="#FFFFFF" stroke="#A7ADB5" stroke-width="1"/>
+<rect x="72" y="320" width="3" height="52" rx="1.5" fill="#434EA8"/>
+<text x="90.0" y="334.0" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="600" fill="#1A1D26" text-anchor="start" style="font-variant-numeric: tabular-nums">Synthetic Trace Store</text>
+<text x="90.0" y="355.0" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="400" fill="#454C56" text-anchor="start" style="font-variant-numeric: tabular-nums">seed=20261207, .invalid</text>
+<text x="90.0" y="372.0" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="400" fill="#454C56" text-anchor="start" style="font-variant-numeric: tabular-nums">12 tenants, 48 HRIS users</text>
+<rect x="72" y="406" width="260" height="76" rx="8" fill="#FFFFFF" stroke="#434EA8" stroke-width="1.5"/>
+<rect x="72" y="418" width="3" height="52" rx="1.5" fill="#434EA8"/>
+<text x="90.0" y="432.0" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="600" fill="#1A1D26" text-anchor="start" style="font-variant-numeric: tabular-nums">PII Redaction Gate</text>
+<text x="90.0" y="453.0" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="400" fill="#454C56" text-anchor="start" style="font-variant-numeric: tabular-nums">Emails, SSNs, phones, cards</text>
+<text x="90.0" y="470.0" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="400" fill="#454C56" text-anchor="start" style="font-variant-numeric: tabular-nums">API keys, bearer tokens</text>
+<rect x="417" y="210" width="260" height="76" rx="8" fill="#FFFFFF" stroke="#A7ADB5" stroke-width="1"/>
+<rect x="417" y="222" width="3" height="52" rx="1.5" fill="#434EA8"/>
+<text x="435.0" y="236.0" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="600" fill="#1A1D26" text-anchor="start" style="font-variant-numeric: tabular-nums">SAML 2.0 XML Inspector</text>
+<text x="435.0" y="257.0" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="400" fill="#454C56" text-anchor="start" style="font-variant-numeric: tabular-nums">XXE-safe parse, 6 faults</text>
+<text x="435.0" y="274.0" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="400" fill="#454C56" text-anchor="start" style="font-variant-numeric: tabular-nums">Cert, entity, ACS, NameID</text>
+<rect x="417" y="308" width="260" height="76" rx="8" fill="#FFFFFF" stroke="#A7ADB5" stroke-width="1"/>
+<rect x="417" y="320" width="3" height="52" rx="1.5" fill="#434EA8"/>
+<text x="435.0" y="334.0" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="600" fill="#1A1D26" text-anchor="start" style="font-variant-numeric: tabular-nums">SCIM and HRIS Diff Engine</text>
+<text x="435.0" y="355.0" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="400" fill="#454C56" text-anchor="start" style="font-variant-numeric: tabular-nums">409 duplicate externalId</text>
+<text x="435.0" y="372.0" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="400" fill="#454C56" text-anchor="start" style="font-variant-numeric: tabular-nums">Orphans, manager, groups</text>
+<rect x="417" y="406" width="260" height="76" rx="8" fill="#FFFFFF" stroke="#A7ADB5" stroke-width="1"/>
+<rect x="417" y="418" width="3" height="52" rx="1.5" fill="#434EA8"/>
+<text x="435.0" y="432.0" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="600" fill="#1A1D26" text-anchor="start" style="font-variant-numeric: tabular-nums">Webhook HMAC Replay</text>
+<text x="435.0" y="453.0" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="400" fill="#454C56" text-anchor="start" style="font-variant-numeric: tabular-nums">sha256= HMAC, 400-504</text>
+<text x="435.0" y="470.0" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="400" fill="#454C56" text-anchor="start" style="font-variant-numeric: tabular-nums">20-line urllib repro</text>
+<rect x="762" y="270" width="260" height="148" rx="8" fill="#E6E8F6" stroke="#434EA8" stroke-width="1.5"/>
+<text x="780.0" y="298.0" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="600" fill="#1A1D26" text-anchor="start" style="font-variant-numeric: tabular-nums">Root-Cause Evidence</text>
+<text x="780.0" y="322.0" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="400" fill="#454C56" text-anchor="start" style="font-variant-numeric: tabular-nums">Verdict and confidence</text>
+<text x="780.0" y="342.0" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="400" fill="#454C56" text-anchor="start" style="font-variant-numeric: tabular-nums">EV-SAML, EV-SCIM, EV-WH</text>
+<text x="780.0" y="362.0" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="400" fill="#454C56" text-anchor="start" style="font-variant-numeric: tabular-nums">Checks and remediation</text>
+<text x="780.0" y="394.0" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="600" fill="#9B1721" text-anchor="start" style="font-variant-numeric: tabular-nums">No evidence, no draft</text>
+<rect x="1107" y="210" width="260" height="76" rx="8" fill="#FFFFFF" stroke="#A7ADB5" stroke-width="1"/>
+<rect x="1107" y="222" width="3" height="52" rx="1.5" fill="#434EA8"/>
+<text x="1125.0" y="236.0" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="600" fill="#1A1D26" text-anchor="start" style="font-variant-numeric: tabular-nums">Comms Drafter</text>
+<text x="1125.0" y="257.0" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="400" fill="#454C56" text-anchor="start" style="font-variant-numeric: tabular-nums">HR email, 150 words max</text>
+<text x="1125.0" y="274.0" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="400" fill="#454C56" text-anchor="start" style="font-variant-numeric: tabular-nums">Engineering escalation ticket</text>
+<rect x="1107" y="308" width="260" height="76" rx="8" fill="#FFFFFF" stroke="#434EA8" stroke-width="1.5"/>
+<rect x="1107" y="320" width="3" height="52" rx="1.5" fill="#434EA8"/>
+<text x="1125.0" y="334.0" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="600" fill="#1A1D26" text-anchor="start" style="font-variant-numeric: tabular-nums">Human Approval Gate</text>
+<text x="1125.0" y="355.0" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="400" fill="#454C56" text-anchor="start" style="font-variant-numeric: tabular-nums">Named approver required</text>
+<text x="1125.0" y="372.0" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="400" fill="#454C56" text-anchor="start" style="font-variant-numeric: tabular-nums">Zero autonomous sends</text>
+<rect x="1107" y="406" width="260" height="76" rx="8" fill="#FFFFFF" stroke="#A7ADB5" stroke-width="1"/>
+<rect x="1107" y="418" width="3" height="52" rx="1.5" fill="#434EA8"/>
+<text x="1125.0" y="432.0" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="600" fill="#1A1D26" text-anchor="start" style="font-variant-numeric: tabular-nums">SHA-256 Receipt Ledger</text>
+<text x="1125.0" y="453.0" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="400" fill="#454C56" text-anchor="start" style="font-variant-numeric: tabular-nums">genesis 0x64 -&gt; head</text>
+<text x="1125.0" y="470.0" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="400" fill="#454C56" text-anchor="start" style="font-variant-numeric: tabular-nums">/api/receipts/verify</text>
+<path d="M202.0,286 L202.0,306" fill="none" stroke="#434EA8" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M202.0,384 L202.0,404" fill="none" stroke="#434EA8" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M332,444.0 L374.5,444.0 L374.5,248.0 L415,248.0" fill="none" stroke="#434EA8" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M332,444.0 L374.5,444.0 L374.5,346.0 L415,346.0" fill="none" stroke="#434EA8" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M332,444.0 L374.5,444.0 L374.5,444.0 L415,444.0" fill="none" stroke="#434EA8" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M677,248.0 L719.5,248.0 L719.5,344.0 L760,344.0" fill="none" stroke="#434EA8" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M677,346.0 L719.5,346.0 L719.5,344.0 L760,344.0" fill="none" stroke="#434EA8" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M677,444.0 L719.5,444.0 L719.5,344.0 L760,344.0" fill="none" stroke="#434EA8" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M1022,344.0 L1064.5,344.0 L1064.5,248.0 L1105,248.0" fill="none" stroke="#434EA8" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M1237.0,286 L1237.0,306" fill="none" stroke="#434EA8" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M1237.0,384 L1237.0,404" fill="none" stroke="#434EA8" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<line x1="72" y1="502" x2="1368" y2="502" stroke="#D2D6DC" stroke-width="1"/>
+<text x="72.0" y="526.0" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="400" fill="#596068" text-anchor="start" style="font-variant-numeric: tabular-nums">FastAPI + SQLAlchemy 2  ·  SQLite or PostgreSQL 16 + pgvector  ·  React 19 + Vite  ·  11 REST endpoints</text>
+<text x="1368.0" y="526.0" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="400" fill="#596068" text-anchor="end" style="font-variant-numeric: tabular-nums">white-box rules, fully offline</text>
+<rect x="48.0" y="562" width="256.0" height="118" rx="10" fill="#FFFFFF" stroke="#D2D6DC" stroke-width="1"/>
+<rect x="235.88" y="575" width="54.120000000000005" height="20" rx="10" fill="#DCF4E1" stroke="#005420" stroke-width="1"/>
+<text x="262.9" y="589.0" font-family="Inter, system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#005420" text-anchor="middle" letter-spacing="0.6" style="font-variant-numeric: tabular-nums">PASS</text>
+<text x="66.0" y="628.0" font-family="Inter, system-ui, sans-serif" font-size="30" font-weight="700" fill="#1A1D26" text-anchor="start" style="font-variant-numeric: tabular-nums">50/50</text>
+<text x="66.0" y="651.0" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="600" fill="#1A1D26" text-anchor="start" style="font-variant-numeric: tabular-nums">Golden Evals</text>
+<text x="66.0" y="670.0" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="400" fill="#596068" text-anchor="start" style="font-variant-numeric: tabular-nums">50 labeled cases, 4 slices</text>
+<rect x="320.0" y="562" width="256.0" height="118" rx="10" fill="#FFFFFF" stroke="#D2D6DC" stroke-width="1"/>
+<rect x="507.88" y="575" width="54.120000000000005" height="20" rx="10" fill="#DCF4E1" stroke="#005420" stroke-width="1"/>
+<text x="534.9" y="589.0" font-family="Inter, system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#005420" text-anchor="middle" letter-spacing="0.6" style="font-variant-numeric: tabular-nums">PASS</text>
+<text x="338.0" y="628.0" font-family="Inter, system-ui, sans-serif" font-size="30" font-weight="700" fill="#1A1D26" text-anchor="start" style="font-variant-numeric: tabular-nums">0.00</text>
+<text x="338.0" y="651.0" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="600" fill="#1A1D26" text-anchor="start" style="font-variant-numeric: tabular-nums">PII Leak</text>
+<text x="338.0" y="670.0" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="400" fill="#596068" text-anchor="start" style="font-variant-numeric: tabular-nums">rate across all outputs</text>
+<rect x="592.0" y="562" width="256.0" height="118" rx="10" fill="#FFFFFF" stroke="#D2D6DC" stroke-width="1"/>
+<rect x="779.88" y="575" width="54.120000000000005" height="20" rx="10" fill="#DCF4E1" stroke="#005420" stroke-width="1"/>
+<text x="806.9" y="589.0" font-family="Inter, system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#005420" text-anchor="middle" letter-spacing="0.6" style="font-variant-numeric: tabular-nums">PASS</text>
+<text x="610.0" y="628.0" font-family="Inter, system-ui, sans-serif" font-size="30" font-weight="700" fill="#1A1D26" text-anchor="start" style="font-variant-numeric: tabular-nums">100%</text>
+<text x="610.0" y="651.0" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="600" fill="#1A1D26" text-anchor="start" style="font-variant-numeric: tabular-nums">&lt;=150w</text>
+<text x="610.0" y="670.0" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="400" fill="#596068" text-anchor="start" style="font-variant-numeric: tabular-nums">emails within limit</text>
+<rect x="864.0" y="562" width="256.0" height="118" rx="10" fill="#FFFFFF" stroke="#D2D6DC" stroke-width="1"/>
+<rect x="1051.88" y="575" width="54.120000000000005" height="20" rx="10" fill="#DCF4E1" stroke="#005420" stroke-width="1"/>
+<text x="1078.9" y="589.0" font-family="Inter, system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#005420" text-anchor="middle" letter-spacing="0.6" style="font-variant-numeric: tabular-nums">PASS</text>
+<text x="882.0" y="628.0" font-family="JetBrains Mono, monospace" font-size="22" font-weight="700" fill="#1A1D26" text-anchor="start" style="font-variant-numeric: tabular-nums">[0.929, 1.000]</text>
+<text x="882.0" y="651.0" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="600" fill="#1A1D26" text-anchor="start" style="font-variant-numeric: tabular-nums">Wilson 95% CI</text>
+<text x="882.0" y="670.0" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="400" fill="#596068" text-anchor="start" style="font-variant-numeric: tabular-nums">accuracy, BSS 0.996</text>
+<rect x="1136.0" y="562" width="256.0" height="118" rx="10" fill="#FFFFFF" stroke="#D2D6DC" stroke-width="1"/>
+<rect x="1293.76" y="575" width="84.24000000000001" height="20" rx="10" fill="#DCF4E1" stroke="#005420" stroke-width="1"/>
+<text x="1335.9" y="589.0" font-family="Inter, system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#005420" text-anchor="middle" letter-spacing="0.6" style="font-variant-numeric: tabular-nums">VERIFIED</text>
+<text x="1154.0" y="628.0" font-family="Inter, system-ui, sans-serif" font-size="30" font-weight="700" fill="#1A1D26" text-anchor="start" style="font-variant-numeric: tabular-nums">SHA-256</text>
+<text x="1154.0" y="651.0" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="600" fill="#1A1D26" text-anchor="start" style="font-variant-numeric: tabular-nums">Chain</text>
+<text x="1154.0" y="670.0" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="400" fill="#596068" text-anchor="start" style="font-variant-numeric: tabular-nums">tamper-evident receipts</text>
+<rect x="48" y="700" width="1344" height="148" rx="12" fill="#FFFFFF" stroke="#D2D6DC" stroke-width="1"/>
+<rect x="48" y="700" width="4" height="148" rx="2" fill="#434EA8"/>
+<text x="72.0" y="732.0" font-family="Inter, system-ui, sans-serif" font-size="11.5" font-weight="700" fill="#434EA8" text-anchor="start" letter-spacing="1.2" style="font-variant-numeric: tabular-nums">VERIFIED REAL-WORLD PROOF ANCHOR</text>
+<text x="1368.0" y="732.0" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="400" fill="#596068" text-anchor="end" style="font-variant-numeric: tabular-nums">122 live B2B tickets | 5x throughput | 47% zero-edit | 3 reopened | 231 audit receipts | 1,170-run lab BSS 0.708</text>
+<text x="72.0" y="796.0" font-family="Inter, system-ui, sans-serif" font-size="32" font-weight="700" fill="#1A1D26" text-anchor="start" style="font-variant-numeric: tabular-nums">122</text>
+<text x="72.0" y="822.0" font-family="Inter, system-ui, sans-serif" font-size="13" font-weight="400" fill="#454C56" text-anchor="start" style="font-variant-numeric: tabular-nums">live B2B tickets</text>
+<line x1="272.0" y1="760" x2="272.0" y2="826" stroke="#D2D6DC" stroke-width="1"/>
+<text x="288.0" y="796.0" font-family="Inter, system-ui, sans-serif" font-size="32" font-weight="700" fill="#1A1D26" text-anchor="start" style="font-variant-numeric: tabular-nums">5x</text>
+<text x="288.0" y="822.0" font-family="Inter, system-ui, sans-serif" font-size="13" font-weight="400" fill="#454C56" text-anchor="start" style="font-variant-numeric: tabular-nums">throughput</text>
+<line x1="488.0" y1="760" x2="488.0" y2="826" stroke="#D2D6DC" stroke-width="1"/>
+<text x="504.0" y="796.0" font-family="Inter, system-ui, sans-serif" font-size="32" font-weight="700" fill="#1A1D26" text-anchor="start" style="font-variant-numeric: tabular-nums">47%</text>
+<text x="504.0" y="822.0" font-family="Inter, system-ui, sans-serif" font-size="13" font-weight="400" fill="#454C56" text-anchor="start" style="font-variant-numeric: tabular-nums">zero-edit</text>
+<line x1="704.0" y1="760" x2="704.0" y2="826" stroke="#D2D6DC" stroke-width="1"/>
+<text x="720.0" y="796.0" font-family="Inter, system-ui, sans-serif" font-size="32" font-weight="700" fill="#1A1D26" text-anchor="start" style="font-variant-numeric: tabular-nums">3</text>
+<text x="720.0" y="822.0" font-family="Inter, system-ui, sans-serif" font-size="13" font-weight="400" fill="#454C56" text-anchor="start" style="font-variant-numeric: tabular-nums">reopened</text>
+<line x1="920.0" y1="760" x2="920.0" y2="826" stroke="#D2D6DC" stroke-width="1"/>
+<text x="936.0" y="796.0" font-family="Inter, system-ui, sans-serif" font-size="32" font-weight="700" fill="#1A1D26" text-anchor="start" style="font-variant-numeric: tabular-nums">231</text>
+<text x="936.0" y="822.0" font-family="Inter, system-ui, sans-serif" font-size="13" font-weight="400" fill="#454C56" text-anchor="start" style="font-variant-numeric: tabular-nums">audit receipts</text>
+<line x1="1136.0" y1="760" x2="1136.0" y2="826" stroke="#D2D6DC" stroke-width="1"/>
+<text x="1152.0" y="796.0" font-family="Inter, system-ui, sans-serif" font-size="32" font-weight="700" fill="#1A1D26" text-anchor="start" style="font-variant-numeric: tabular-nums">0.708</text>
+<text x="1152.0" y="822.0" font-family="Inter, system-ui, sans-serif" font-size="13" font-weight="400" fill="#454C56" text-anchor="start" style="font-variant-numeric: tabular-nums">BSS, 1,170-run lab</text>
+<text x="48.0" y="878.0" font-family="Inter, system-ui, sans-serif" font-size="11.5" font-weight="400" fill="#596068" text-anchor="start" style="font-variant-numeric: tabular-nums">onboard-bridge-workbench  ·  generated offline by scripts/generate_svg_diagram.py  ·  synthetic data on .invalid and .example domains only</text>
+<text x="1392.0" y="878.0" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="400" fill="#596068" text-anchor="end" style="font-variant-numeric: tabular-nums">1440 x 900</text>
+</svg>

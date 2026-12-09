@@ -31,7 +31,8 @@ export interface TenantSummary {
   stage: string;
   health_score: number;
   open_blockers: number;
-  avg_triage_latency_s: number;
+  /** null when the source (e.g. the live API) records no triage timing. */
+  avg_triage_latency_s: number | null;
   receipt_count: number;
 }
 
@@ -102,6 +103,8 @@ export interface WebhookSample {
   latency_ms: number;
   attempts: number;
   retry_after_s: number | null;
+  /** Human-readable description of the bytes the HMAC covers (defaults to the standalone scheme). */
+  signing_scheme?: string;
 }
 
 export interface EvidenceDefaults {
@@ -138,7 +141,8 @@ export interface AlertEvent {
   fault_code: string;
   sample_id: string;
   detected_at: string;
-  triage_latency_s: number;
+  /** null when the source (e.g. the live API) records no triage timing. */
+  triage_latency_s: number | null;
 }
 
 export interface EventsResponse {
@@ -334,6 +338,9 @@ export interface CommsApproveRequest {
   note: string;
   subject: string;
   body: string;
+  /** Evidence cited by the draft; the live API re-checks the policy gate against these. */
+  evidence_ids: string[];
+  fault_code: string;
 }
 
 export interface Receipt {

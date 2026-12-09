@@ -52,6 +52,7 @@ export function App() {
   const [tourOpen, setTourOpen] = useState(false);
   const [evalOpen, setEvalOpen] = useState(false);
   const [toast, setToast] = useState<ToastMessage | null>(null);
+  const [bootError, setBootError] = useState<string | null>(null);
   const toastId = useRef(0);
   const profileRef = useRef(profileId);
   profileRef.current = profileId;
@@ -80,10 +81,14 @@ export function App() {
 
   useEffect(() => {
     let alive = true;
+    const fail = (what: string) => (e: unknown) => {
+      console.warn(`OnboardBridge: ${what} failed`, e);
+      if (alive && what === "profiles") setBootError(e instanceof Error ? e.message : String(e));
+    };
     void api.mode().then((m) => alive && setMode(m));
-    void api.profiles().then((p) => alive && setProfiles(p));
-    void api.evalsLatest().then((e) => alive && setEvals(e));
-    void api.receiptsVerify().then((r) => alive && setReceipts(r));
+    api.profiles().then((p) => alive && setProfiles(p), fail("profiles"));
+    api.evalsLatest().then((e) => alive && setEvals(e), fail("evals"));
+    api.receiptsVerify().then((r) => alive && setReceipts(r), fail("receipts"));
     return () => {
       alive = false;
     };
@@ -96,7 +101,7 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    void refreshEvents();
+    refreshEvents().catch((e: unknown) => console.warn("OnboardBridge: events failed", e));
   }, [profileId, resetNonce, refreshEvents]);
 
   const profile = useMemo(() => profiles?.find((p) => p.id === profileId) ?? profiles?.[0] ?? null, [profiles, profileId]);
@@ -189,7 +194,13 @@ export function App() {
   if (!workbench) {
     return (
       <div className="grid min-h-dvh place-items-center bg-canvas p-6 text-ink" role="status" aria-live="polite">
-        <p className="text-sm text-ink-2">Loading synthetic onboarding workspace…</p>
+        {bootError ? (
+          <p className="max-w-prose text-sm text-block" role="alert">
+            Could not load the live workspace: {bootError}
+          </p>
+        ) : (
+          <p className="text-sm text-ink-2">Loading synthetic onboarding workspace…</p>
+        )}
       </div>
     );
   }
