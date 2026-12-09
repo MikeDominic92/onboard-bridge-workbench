@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Tabs } from "@base-ui/react/tabs";
-import { Inbox, Mail, Network, ScanSearch, Webhook } from "lucide-react";
 import { api } from "./lib/api";
 import { applyTheme, readUrlState, writeUrlState } from "./lib/urlState";
 import type {
@@ -16,23 +15,23 @@ import type {
   ViewId,
 } from "./lib/types";
 import { WorkbenchContext, type Preload, type ToastTone, type Workbench } from "./state";
-import { TopBar } from "./components/TopBar";
+import { TopBar, type HeaderTab } from "./components/TopBar";
+import { runActiveDiagnostic } from "./lib/hotkeys";
 import { TourDialog } from "./components/TourDialog";
 import { EvalDialog } from "./components/EvalDialog";
 import { Toast, type ToastMessage } from "./components/Toast";
-import { ModeBadge } from "./components/ModeBadge";
 import { QueueView } from "./views/QueueView";
 import { InspectorView } from "./views/InspectorView";
 import { WebhookView } from "./views/WebhookView";
 import { CommsView } from "./views/CommsView";
 import { ArchitectureView } from "./views/ArchitectureView";
 
-const TABS: Array<{ id: ViewId; label: string; short: string; Icon: typeof Inbox }> = [
-  { id: "queue", label: "Health Queue", short: "Queue", Icon: Inbox },
-  { id: "inspector", label: "SAML & SCIM Inspector", short: "Inspector", Icon: ScanSearch },
-  { id: "webhooks", label: "Webhook Replay", short: "Webhooks", Icon: Webhook },
-  { id: "comms", label: "Comms & Approval", short: "Comms", Icon: Mail },
-  { id: "architecture", label: "Architecture & Proof", short: "Architecture", Icon: Network },
+const TABS: HeaderTab[] = [
+  { id: "queue", label: "Health Queue", short: "Queue" },
+  { id: "inspector", label: "SAML & SCIM", short: "Inspector" },
+  { id: "webhooks", label: "Webhook Replay", short: "Webhooks" },
+  { id: "comms", label: "Comms & Ledger", short: "Comms" },
+  { id: "architecture", label: "Architecture", short: "Architecture" },
 ];
 
 export function App() {
@@ -77,6 +76,18 @@ export function App() {
       window.removeEventListener("hashchange", onHash);
       window.removeEventListener("popstate", onPop);
     };
+  }, []);
+
+  // Cmd/Ctrl+Enter runs the active view's diagnostic (Escape is handled by each Base UI popup).
+  const viewRef = useRef(view);
+  viewRef.current = view;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Enter" || !(e.metaKey || e.ctrlKey) || e.altKey || e.repeat) return;
+      if (runActiveDiagnostic(viewRef.current)) e.preventDefault();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, []);
 
   useEffect(() => {
@@ -159,7 +170,7 @@ export function App() {
       setPreload(null);
       setResetNonce((n) => n + 1);
       await refreshLedger();
-      notify(`Demo data reset. Ledger re-seeded with ${res.receipts} genesis-chained receipts.`, "pass");
+      notify(`Workspace reset. Ledger re-seeded with ${res.receipts} genesis-chained receipts.`, "pass");
     } catch {
       notify("Reset failed. The workspace kept its current data.", "block");
     } finally {
@@ -216,52 +227,40 @@ export function App() {
       >
         Skip to workspace
       </a>
-      <div className="min-h-dvh bg-canvas text-ink">
+      <Tabs.Root value={view} onValueChange={(v) => navigate(v as ViewId)} className="min-h-dvh bg-canvas text-ink">
         <TopBar
+          tabs={TABS}
           profiles={profiles ?? []}
           profileId={profileId}
           onProfileChange={switchProfile}
           theme={theme}
           onToggleTheme={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
+          mode={mode}
+          evals={evals}
+          receipts={receipts}
           onReset={resetDemo}
           resetting={resetting}
           onOpenTour={() => setTourOpen(true)}
           onOpenEvals={() => setEvalOpen(true)}
-          evals={evals}
         />
-        <main id="workspace" tabIndex={-1} className="mx-auto w-full max-w-[1440px] px-3 pb-10 sm:px-6">
-          <Tabs.Root value={view} onValueChange={(v) => navigate(v as ViewId)}>
-            <div className="flex min-w-0 flex-wrap items-end justify-between gap-x-4 gap-y-1 border-b border-line pt-2">
-              <Tabs.List aria-label="Workspace views" className="tab-list relative flex min-w-0 max-w-full">
-                {TABS.map(({ id, label, short, Icon }) => (
-                  <Tabs.Tab key={id} value={id} className="tab" data-testid={`tab-${id}`}>
-                    <Icon aria-hidden className="size-4" />
-                    <span className="xl:hidden">{short}</span>
-                    <span className="hidden xl:inline">{label}</span>
-                  </Tabs.Tab>
-                ))}
-                <Tabs.Indicator className="tab-indicator" />
-              </Tabs.List>
-              <ModeBadge mode={mode} />
-            </div>
-            <Tabs.Panel value="queue" keepMounted className="pt-4 [[hidden]]:hidden">
-              <QueueView key={viewKey} />
-            </Tabs.Panel>
-            <Tabs.Panel value="inspector" keepMounted className="pt-4 [[hidden]]:hidden">
-              <InspectorView key={viewKey} />
-            </Tabs.Panel>
-            <Tabs.Panel value="webhooks" keepMounted className="pt-4 [[hidden]]:hidden">
-              <WebhookView key={viewKey} />
-            </Tabs.Panel>
-            <Tabs.Panel value="comms" keepMounted className="pt-4 [[hidden]]:hidden">
-              <CommsView key={viewKey} />
-            </Tabs.Panel>
-            <Tabs.Panel value="architecture" keepMounted className="pt-3 [[hidden]]:hidden">
-              <ArchitectureView key={viewKey} theme={theme} />
-            </Tabs.Panel>
-          </Tabs.Root>
+        <main id="workspace" tabIndex={-1} className="mx-auto w-full max-w-[1440px] px-3 pt-4 pb-10 sm:px-6">
+          <Tabs.Panel value="queue" keepMounted className="[[hidden]]:hidden">
+            <QueueView key={viewKey} />
+          </Tabs.Panel>
+          <Tabs.Panel value="inspector" keepMounted className="[[hidden]]:hidden">
+            <InspectorView key={viewKey} />
+          </Tabs.Panel>
+          <Tabs.Panel value="webhooks" keepMounted className="[[hidden]]:hidden">
+            <WebhookView key={viewKey} />
+          </Tabs.Panel>
+          <Tabs.Panel value="comms" keepMounted className="[[hidden]]:hidden">
+            <CommsView key={viewKey} />
+          </Tabs.Panel>
+          <Tabs.Panel value="architecture" keepMounted className="[[hidden]]:hidden">
+            <ArchitectureView key={viewKey} theme={theme} />
+          </Tabs.Panel>
         </main>
-      </div>
+      </Tabs.Root>
       <TourDialog
         open={tourOpen}
         onOpenChange={setTourOpen}

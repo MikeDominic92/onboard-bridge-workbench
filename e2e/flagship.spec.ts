@@ -49,7 +49,9 @@ async function open(page: Page, query: string) {
   await page.goto(`/?${query}`);
   await expect(page.getByTestId("topbar")).toBeVisible();
   await expect(page.getByTestId("tenant-name").first()).not.toBeEmpty();
-  await expect(page.getByTestId("api-mode")).toBeVisible();
+  // Sandbox / seed status lives in the Lab Controls popover; its trigger carries the detected API mode.
+  await expect(page.getByTestId("lab-controls")).toBeVisible();
+  await expect(page.getByTestId("lab-controls")).toHaveAttribute("data-api-mode", /^(live|standalone)$/);
 }
 
 async function assertNoHorizontalOverflow(page: Page, label: string) {
@@ -408,5 +410,208 @@ test.describe("flagship workflows", () => {
       mkdirSync(dirname(abs), { recursive: true });
       copyFileSync(out, abs);
     }
+  });
+});
+
+test.describe("console structure: single-row header, Lab Controls, ledger strip, alert table", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+  });
+
+  test("desktop header is one row at most 56px tall with tabs inline", async ({ page }) => {
+    await open(page, "profile=ethena-compliance-saas&theme=light&view=queue");
+    const bar = await page.getByTestId("topbar").boundingBox();
+    expect(bar!.height, "header height").toBeLessThanOrEqual(56);
+    const tabs = await page.getByRole("tablist", { name: "Workspace views" }).boundingBox();
+    expect(tabs!.y + tabs!.height, "tabs sit inside the header row").toBeLessThanOrEqual(bar!.y + bar!.height + 0.5);
+    for (const label of ["Health Queue", "SAML & SCIM", "Webhook Replay", "Comms & Ledger", "Architecture"]) {
+      await expect(page.getByRole("tab", { name: label })).toBeVisible();
+    }
+    // No demo clutter competing in the header row.
+    const header = page.getByTestId("topbar");
+    await expect(header.getByText("seed=20261207")).toHaveCount(0);
+    await expect(header.getByText("Live API")).toHaveCount(0);
+    await expect(header.getByTestId("open-tour")).toHaveCount(0);
+  });
+
+  test("Lab Controls popover holds tour, evals, reset, and sandbox status; Escape closes it", async ({ page }) => {
+    const errors = trackConsoleErrors(page);
+    await open(page, "profile=ethena-compliance-saas&view=queue");
+    await page.getByTestId("lab-controls").click();
+    const pop = page.getByTestId("lab-controls-popup");
+    await expect(pop).toBeVisible();
+    await expect(pop.getByTestId("api-mode")).toHaveText(/Live API|Standalone preview/);
+    await expect(pop).toContainText("20261207");
+    await expect(pop.getByTestId("open-evals")).toContainText(/\d+\/\d+/);
+    await page.keyboard.press("Escape");
+    await expect(pop).toBeHidden();
+
+    await page.getByTestId("lab-controls").click();
+    await page.getByTestId("open-evals").click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toBeHidden();
+
+    await page.getByTestId("lab-controls").click();
+    await page.getByTestId("open-tour").click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toBeHidden();
+
+    await page.getByTestId("lab-controls").click();
+    await page.getByTestId("reset-demo").click();
+    await expect(page.getByTestId("toast")).toContainText(/Workspace reset/);
+    expect(errors).toEqual([]);
+  });
+
+  test("tenant ledger strip is one hairline row and the alert queue is a filterable table", async ({ page }) => {
+    await open(page, "profile=ethena-compliance-saas&theme=light&view=queue");
+    const strip = page.getByTestId("tenant-ledger");
+    const cells = strip.locator(":scope > div");
+    await expect(cells).toHaveCount(8);
+    const tops = await cells.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+    expect(new Set(tops).size, "all eight ledger cells share one row at 1440px").toBe(1);
+    for (const label of ["Tenant", "IdP / HRIS stack", "Health score", "SAML health", "SCIM sync", "Webhook delivery", "Open blockers", "SHA-256 receipts"]) {
+      await expect(strip.getByText(label, { exact: true })).toBeVisible();
+    }
+    const table = page.getByTestId("alert-list");
+    for (const h of ["Severity", "Channel", "Code", "Issue & impact", "Detected UTC", "Action"]) {
+      await expect(table.locator("th", { hasText: h })).toHaveCount(1);
+    }
+    const all = await page.getByTestId("alert-row").count();
+    expect(all).toBeGreaterThan(0);
+    await page.getByTestId("filter-saml").click();
+    await expect(page.getByTestId("filter-saml")).toHaveAttribute("aria-pressed", "true");
+    const rows = page.getByTestId("alert-row");
+    for (const kind of await rows.evaluateAll((els) => els.map((e) => e.getAttribute("data-kind")))) expect(kind).toBe("saml");
+    await page.getByTestId("filter-all").click();
+    await expect(page.getByTestId("alert-row")).toHaveCount(all);
+  });
+});
+
+test.describe("operator workflows: paste diagnostics, signature lab, field outputs, shortcuts", () => {
+  test.beforeEach(async ({ page, context }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  });
+
+  test("pasted SAML snippets are decoded and diagnosed in the browser", async ({ page }) => {
+    const errors = trackConsoleErrors(page);
+    await open(page, "profile=ethena-compliance-saas&view=inspector");
+    await page.getByTestId("source-paste").click();
+    await page.getByTestId("snippet-saml-cert-expired").click();
+    const res = page.getByTestId("saml-paste-result");
+    await expect(res).toHaveAttribute("data-fault", "CERT_EXPIRED");
+    await expect(res.getByTestId("check-cert_expiry")).toHaveAttribute("data-status", "block");
+    await expect(res.getByTestId("saml-attributes")).toContainText("department");
+
+    await page.getByTestId("snippet-saml-acs-drift").click();
+    await expect(res).toHaveAttribute("data-fault", "ACS_URL_DRIFT");
+    await page.getByTestId("snippet-saml-clock-skew").click();
+    await expect(res).toHaveAttribute("data-fault", "CLOCK_SKEW_EXCEEDED");
+    await page.getByTestId("snippet-saml-base64").click();
+    await expect(res).toHaveAttribute("data-fault", "SAML_OK");
+    await expect(page.locator("#saml-paste-result")).toBeVisible();
+    await expect(page.getByText(/Decoded from base64/)).toBeVisible();
+
+    // Free edit: broken XML is reported, not thrown.
+    await page.getByTestId("saml-paste").fill("<samlp:Response><broken");
+    await page.getByTestId("run-saml-paste").click();
+    await expect(page.getByRole("alert")).toContainText(/not well-formed/);
+    expect(errors).toEqual([]);
+  });
+
+  test("pasted SCIM 409 / 422 / PatchOp payloads get exact conflicts and fixes", async ({ page }) => {
+    await open(page, "profile=ethena-compliance-saas&view=inspector");
+    await page.getByTestId("mode-scim").click();
+    await page.getByTestId("source-paste").click();
+    const res = page.getByTestId("scim-paste-result");
+    await page.getByTestId("snippet-scim-409").click();
+    await expect(res).toHaveAttribute("data-fault", "DUPLICATE_EXTERNAL_ID_409");
+    await expect(res).toContainText("HTTP 409");
+    await page.getByTestId("snippet-scim-422").click();
+    await expect(res).toHaveAttribute("data-kind", "error");
+    await expect(res).toContainText("HTTP 422");
+    await page.getByTestId("snippet-scim-patch-string-bool").click();
+    await expect(res).toHaveAttribute("data-kind", "patch");
+    await expect(res).toContainText("active sent as a string");
+    await expect(res).toContainText("remove without path");
+    await page.getByTestId("snippet-scim-list").click();
+    await expect(res).toHaveAttribute("data-fault", "DUPLICATE_EXTERNAL_ID_409");
+
+    await page.getByTestId("scim-paste").fill('{"schemas": [],}');
+    await page.getByTestId("run-scim-paste").click();
+    await expect(page.getByRole("alert")).toContainText(/Not valid JSON/);
+  });
+
+  test("Cmd/Ctrl+Enter runs the active diagnostic", async ({ page }) => {
+    await open(page, "profile=ethena-compliance-saas&view=inspector");
+    await expect(page.getByTestId("saml-result")).toHaveCount(0);
+    await page.getByTestId("saml-xml").click();
+    await page.keyboard.press("ControlOrMeta+Enter");
+    await expect(page.getByTestId("saml-result")).toBeVisible();
+    await page.getByTestId("tab-webhooks").click();
+    await page.keyboard.press("ControlOrMeta+Enter");
+    await expect(page.getByTestId("webhook-result")).toBeVisible();
+  });
+
+  test("signature lab recomputes WebCrypto HMAC live and reports the first mismatch offset", async ({ page }) => {
+    await open(page, "profile=doppler-secrets-onboarding&view=webhooks");
+    const lab = page.getByTestId("signature-lab");
+    await page.getByTestId("run-webhook").click();
+    await expect(page.getByTestId("webhook-result")).toBeVisible();
+    const serverExpected = ((await page.getByTestId("expected-signature").textContent()) ?? "").replace(/^sha256=/, "").trim();
+    // Sign with the lab: paste the lab's expected digest as the received header, so it must verify.
+    await expect(lab.getByTestId("lab-expected")).not.toBeEmpty();
+    const labExpected = ((await lab.getByTestId("lab-expected").textContent()) ?? "").trim();
+    expect(labExpected).toMatch(/^[0-9a-f]{64}$/);
+    if (serverExpected) expect(labExpected).toBe(serverExpected);
+    await page.getByTestId("webhook-signature").fill(`sha256=${labExpected}`);
+    await expect(lab.getByTestId("lab-match")).toHaveText(/Verified/);
+    await expect(lab.getByTestId("lab-offset")).toHaveText("none");
+    // Flip one hex char at offset 10 of the received header.
+    const flipped = labExpected.slice(0, 10) + (labExpected[10] === "0" ? "1" : "0") + labExpected.slice(11);
+    await page.getByTestId("webhook-signature").fill(flipped);
+    await expect(lab.getByTestId("lab-match")).toHaveText(/Mismatch/);
+    await expect(lab.getByTestId("lab-offset")).toHaveText("offset 10");
+    // Editing the secret changes the expected digest.
+    await page.getByTestId("webhook-signature").fill(labExpected);
+    await page.getByTestId("lab-secret").fill("rotated-test-secret");
+    await expect(lab.getByTestId("lab-match")).toHaveText(/Mismatch/);
+    // Raw-body scheme over a re-serialized body is detected by the scheme probe.
+    await page.getByTestId("lab-scheme").selectOption("ts-raw");
+    await expect(lab.getByTestId("lab-diagnosis")).not.toBeEmpty();
+  });
+
+  test("field outputs copy scrubbed text and download a hashed audit receipt", async ({ page }) => {
+    await open(page, "profile=ethena-compliance-saas&view=inspector");
+    await page.getByTestId("run-saml").click();
+    await expect(page.getByTestId("saml-result")).toBeVisible();
+    for (const id of ["saml-copy-python", "saml-copy-curl", "saml-copy-update"]) {
+      await page.getByTestId(id).click();
+      await expect(page.getByTestId(id)).toHaveText(/Copied/);
+    }
+    const update = await page.evaluate(() => navigator.clipboard.readText());
+    expect(update).toMatch(/^Subject: /);
+    expect(update).not.toMatch(/[—–]/);
+    const [download] = await Promise.all([page.waitForEvent("download"), page.getByTestId("saml-download-receipt").click()]);
+    expect(download.suggestedFilename()).toMatch(/^audit-receipt-.+\.json$/);
+    const receipt = JSON.parse(readFileSync(await download.path(), "utf8"));
+    expect(receipt.receipt_sha256).toMatch(/^[0-9a-f]{64}$/);
+    expect(receipt.fault_code).toBeTruthy();
+    expect(JSON.stringify(receipt)).not.toMatch(/whsec_(?!demo)|BEGIN PRIVATE KEY/);
+
+    await page.getByTestId("tab-webhooks").click();
+    await page.getByTestId("run-webhook").click();
+    await page.getByTestId("webhook-copy-curl").click();
+    const curl = await page.evaluate(() => navigator.clipboard.readText());
+    expect(curl).toContain("X-Signature-256: sha256=");
+    expect(curl).toMatch(/\.(invalid|example)/);
+
+    await page.getByTestId("tab-comms").click();
+    const [ledger] = await Promise.all([page.waitForEvent("download"), page.getByTestId("ledger-download-receipt").click()]);
+    const doc = JSON.parse(readFileSync(await ledger.path(), "utf8"));
+    expect(Array.isArray(doc.receipts)).toBe(true);
+    expect(doc.export_sha256).toMatch(/^[0-9a-f]{64}$/);
   });
 });

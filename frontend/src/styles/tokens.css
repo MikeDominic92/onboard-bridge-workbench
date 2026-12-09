@@ -1,69 +1,96 @@
 @layer tokens, base, materials, components, layouts, responsive, a11y;
 
+/*
+ * OnboardBridge semantic tokens: porcelain-white enterprise console + royal indigo (hue 268).
+ * Mirrors tokens.json (W3C DTCG). No raw hex anywhere in frontend/src; every color below is OKLCH.
+ */
 @layer tokens {
   :root,
   [data-theme="light"] {
     color-scheme: light;
-    --surface-canvas: oklch(0.975 0.006 85);
-    --surface-card: oklch(0.998 0.002 85);
-    --surface-inset: oklch(0.955 0.007 262);
-    --surface-chrome: oklch(0.988 0.004 85 / 0.84);
-    --ink-primary: oklch(0.205 0.018 255);
-    --ink-secondary: oklch(0.415 0.018 255);
-    --ink-muted: oklch(0.485 0.015 255);
-    --ink-on-accent: oklch(0.995 0.002 255);
-    --border-subtle: oklch(0.875 0.009 255);
-    --border-strong: oklch(0.745 0.014 255);
-    --border-rim: oklch(1 0 0 / 0.85);
-    --accent-primary: oklch(0.445 0.125 262);
-    --accent-primary-hover: oklch(0.385 0.135 262);
-    --accent-primary-soft: oklch(0.935 0.030 262);
-    --accent-focus-ring: oklch(0.465 0.145 262);
-    --status-pass-fg: oklch(0.385 0.118 152);
-    --status-pass-bg: oklch(0.945 0.036 152);
-    --status-warn-fg: oklch(0.435 0.125 72);
-    --status-warn-bg: oklch(0.955 0.048 82);
-    --status-block-fg: oklch(0.445 0.165 24);
-    --status-block-bg: oklch(0.948 0.035 24);
-    --shadow-card: 0 1px 2px oklch(0.205 0.018 255 / 0.05), 0 4px 12px oklch(0.205 0.018 255 / 0.04);
-    --shadow-chrome: 0 1px 0 var(--border-subtle), 0 8px 24px oklch(0.205 0.018 255 / 0.06);
-    --font-sans: "Inter", "Segoe UI", system-ui, sans-serif;
-    --font-mono: "JetBrains Mono", "Consolas", ui-monospace, monospace;
-    --radius-sm: 6px;
-    --radius-md: 10px;
-    --radius-lg: 14px;
+    /* Surfaces: stark studio canvas, crisp elevated header and table bands, inset code wells. */
+    --surface-canvas: oklch(0.992 0.001 260);
+    --surface-card: oklch(0.999 0.0005 260);
+    --surface-band: oklch(0.974 0.003 260);
+    --surface-inset: oklch(0.966 0.004 262);
+    --surface-chrome: oklch(0.992 0.001 260);
+    /* Ink */
+    --ink-primary: oklch(0.175 0.015 265);
+    --ink-secondary: oklch(0.43 0.018 265);
+    --ink-muted: oklch(0.505 0.016 265);
+    --ink-on-accent: oklch(0.995 0.002 265);
+    /* Hairlines */
+    --border-subtle: oklch(0.875 0.008 260);
+    --border-strong: oklch(0.79 0.011 262);
+    --border-rim: oklch(1 0 0 / 0.9);
+    /* Royal indigo accent */
+    --accent-primary: oklch(0.435 0.155 268);
+    --accent-primary-hover: oklch(0.385 0.16 268);
+    --accent-primary-soft: oklch(0.95 0.025 268);
+    --accent-focus-ring: oklch(0.5 0.17 268);
+    /* Status */
+    --status-pass-fg: oklch(0.42 0.11 152);
+    --status-pass-bg: oklch(0.95 0.035 152);
+    --status-warn-fg: oklch(0.46 0.11 72);
+    --status-warn-bg: oklch(0.96 0.045 82);
+    --status-block-fg: oklch(0.47 0.165 25);
+    --status-block-bg: oklch(0.955 0.03 25);
+    /* Elevation: flat hairline geometry; only floating layers carry a shadow. */
+    --shadow-card: none;
+    --shadow-chrome: 0 1px 0 var(--border-subtle);
+    --shadow-pop: 0 1px 2px oklch(0.175 0.015 265 / 0.06), 0 8px 24px oklch(0.175 0.015 265 / 0.1);
+    /* Type: self-hosted via @fontsource (zero CDN). */
+    --font-sans: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+    /* Crisp console geometry */
+    --radius-sm: 3px;
+    --radius-md: 5px;
+    --radius-lg: 6px;
     --radius-pill: 9999px;
+    /* Motion */
     --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     --dur-fast: 140ms;
     --dur-base: 200ms;
+    /* Sizing */
     --touch-min: 44px;
+    --control-h: 44px;
+    --header-h: 56px;
   }
 
   [data-theme="dark"] {
     color-scheme: dark;
-    --surface-canvas: oklch(0.155 0.014 258);
-    --surface-card: oklch(0.205 0.015 258);
-    --surface-inset: oklch(0.132 0.014 258);
-    --surface-chrome: oklch(0.185 0.016 258 / 0.82);
-    --ink-primary: oklch(0.955 0.008 255);
-    --ink-secondary: oklch(0.785 0.014 255);
-    --ink-muted: oklch(0.685 0.014 255);
-    --ink-on-accent: oklch(0.995 0.002 255);
-    --border-subtle: oklch(0.305 0.016 258);
-    --border-strong: oklch(0.425 0.018 258);
-    --border-rim: oklch(1 0 0 / 0.09);
-    --accent-primary: oklch(0.565 0.135 262);
-    --accent-primary-hover: oklch(0.625 0.135 262);
-    --accent-primary-soft: oklch(0.265 0.048 262);
-    --accent-focus-ring: oklch(0.735 0.125 262);
-    --status-pass-fg: oklch(0.795 0.135 152);
-    --status-pass-bg: oklch(0.255 0.055 152);
-    --status-warn-fg: oklch(0.835 0.135 82);
-    --status-warn-bg: oklch(0.275 0.055 76);
-    --status-block-fg: oklch(0.785 0.145 24);
-    --status-block-bg: oklch(0.265 0.062 24);
-    --shadow-card: inset 0 1px 0 var(--border-rim), 0 4px 16px oklch(0.05 0.01 258 / 0.35);
-    --shadow-chrome: 0 1px 0 var(--border-subtle), 0 8px 24px oklch(0.05 0.01 258 / 0.45);
+    --surface-canvas: oklch(0.135 0.014 265);
+    --surface-card: oklch(0.178 0.015 265);
+    --surface-band: oklch(0.205 0.016 265);
+    --surface-inset: oklch(0.112 0.013 265);
+    --surface-chrome: oklch(0.155 0.015 265);
+    --ink-primary: oklch(0.955 0.006 265);
+    --ink-secondary: oklch(0.79 0.014 265);
+    --ink-muted: oklch(0.7 0.014 265);
+    --ink-on-accent: oklch(0.995 0.002 265);
+    --border-subtle: oklch(0.285 0.016 265);
+    --border-strong: oklch(0.37 0.018 265);
+    --border-rim: oklch(1 0 0 / 0.06);
+    --accent-primary: oklch(0.5 0.16 268);
+    --accent-primary-hover: oklch(0.46 0.16 268);
+    --accent-primary-soft: oklch(0.27 0.06 268);
+    --accent-focus-ring: oklch(0.76 0.115 268);
+    --status-pass-fg: oklch(0.8 0.135 152);
+    --status-pass-bg: oklch(0.26 0.05 152);
+    --status-warn-fg: oklch(0.84 0.13 82);
+    --status-warn-bg: oklch(0.27 0.05 76);
+    --status-block-fg: oklch(0.79 0.14 24);
+    --status-block-bg: oklch(0.27 0.06 24);
+    --shadow-card: none;
+    --shadow-chrome: 0 1px 0 var(--border-subtle);
+    --shadow-pop: 0 1px 0 var(--border-rim) inset, 0 12px 32px oklch(0.05 0.01 265 / 0.55);
+  }
+
+  /* Dense pointer console from 1024px: 34px controls. Phones and tablets keep the 44px floor. */
+  @media (min-width: 1024px) {
+    :root {
+      --control-h: 34px;
+    }
   }
 }
 
@@ -72,14 +99,10 @@
     background-color: var(--surface-card);
     border: 1px solid var(--border-subtle);
     box-shadow: var(--shadow-card);
-    backdrop-filter: none;
   }
   .surface-chrome {
     background-color: var(--surface-chrome);
     border-bottom: 1px solid var(--border-subtle);
-    box-shadow: var(--shadow-chrome);
-    backdrop-filter: blur(18px) saturate(165%);
-    -webkit-backdrop-filter: blur(18px) saturate(165%);
   }
   .tabular-nums {
     font-variant-numeric: tabular-nums;
@@ -91,15 +114,10 @@
     outline: 2px solid var(--accent-focus-ring);
     outline-offset: 2px;
   }
-  @media (prefers-reduced-transparency: reduce) {
-    .surface-chrome {
-      background-color: var(--surface-card);
-      backdrop-filter: none;
-      -webkit-backdrop-filter: none;
-    }
-  }
   @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after {
+    *,
+    *::before,
+    *::after {
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;

@@ -1,5 +1,6 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
-import { CircleAlert, CircleCheck, CircleX, LoaderCircle } from "lucide-react";
+import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { Check, CircleAlert, CircleCheck, CircleX, ClipboardCopy, Download, LoaderCircle } from "lucide-react";
+import { copyText, downloadText } from "../lib/download";
 import type { Status } from "../lib/types";
 
 export function cx(...parts: Array<string | false | null | undefined>): string {
@@ -76,7 +77,7 @@ export function CardHeader({
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
         {eyebrow ? <p className="eyebrow mb-1">{eyebrow}</p> : null}
-        <h2 id={id} className="text-base font-semibold tracking-tight text-ink">
+        <h2 id={id} className="text-sm font-semibold text-ink">
           {title}
         </h2>
         {description ? <p className="mt-1 text-sm text-ink-2">{description}</p> : null}
@@ -122,7 +123,7 @@ export function Kpi({
 export function Field({ label, htmlFor, children, hint }: { label: string; htmlFor: string; children: ReactNode; hint?: ReactNode }) {
   return (
     <div className="min-w-0">
-      <label className="field-label" htmlFor={htmlFor}>
+      <label className="field-label" htmlFor={htmlFor} id={`${htmlFor}-label`}>
         {label}
       </label>
       {children}
@@ -140,30 +141,156 @@ export function Segmented<T extends string>({
 }: {
   label: string;
   value: T;
-  options: Array<{ value: T; label: string; icon?: ReactNode }>;
+  options: Array<{ value: T; label: string; icon?: ReactNode; count?: number; testId?: string }>;
   onChange: (v: T) => void;
-  /** Layout override for the group container (defaults to a wrapping inline row). */
+  /** Layout override for the group container (defaults to an inline joined row). */
   className?: string;
 }) {
   return (
-    <div role="group" aria-label={label} className={cx("max-w-full gap-1 rounded-l border border-line bg-inset p-1", className ?? "inline-flex flex-wrap")}>
+    <div role="group" aria-label={label} className={cx("seg", className)}>
       {options.map((o) => (
         <button
           key={o.value}
           type="button"
           aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
-          className={cx(
-            "btn min-w-0 border-0 px-3 text-sm",
-            value === o.value ? "bg-card text-ink" : "btn-ghost",
-          )}
-          style={value === o.value ? { boxShadow: "var(--shadow-card)", borderColor: "transparent" } : undefined}
+          className="seg-btn"
+          data-testid={o.testId}
         >
           {o.icon}
           {o.label}
+          {o.count === undefined ? null : <span className="seg-count">{o.count}</span>}
         </button>
       ))}
     </div>
+  );
+}
+
+/** Flat hairline panel with a banded title row. */
+export function Panel({
+  title,
+  sub,
+  id,
+  actions,
+  children,
+  className,
+  bodyClassName,
+  testId,
+}: {
+  title: ReactNode;
+  sub?: ReactNode;
+  id?: string;
+  actions?: ReactNode;
+  children?: ReactNode;
+  className?: string;
+  bodyClassName?: string;
+  testId?: string;
+}) {
+  return (
+    <section className={cx("panel", className)} aria-labelledby={id} data-testid={testId}>
+      <header className="panel-head">
+        <div className="min-w-0">
+          <h2 id={id} className="panel-title">
+            {title}
+          </h2>
+          {sub ? <p className="panel-sub">{sub}</p> : null}
+        </div>
+        {actions ? <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">{actions}</div> : null}
+      </header>
+      {children === undefined ? null : <div className={cx("panel-body", bodyClassName)}>{children}</div>}
+    </section>
+  );
+}
+
+const IS_MAC = typeof navigator !== "undefined" && /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent);
+export const MOD_KEY = IS_MAC ? "⌘" : "Ctrl";
+
+/** Keyboard hint for the global Cmd/Ctrl+Enter diagnostic shortcut. */
+export function RunHint() {
+  return (
+    <span className="kbd max-lg:hidden" aria-hidden>
+      {MOD_KEY}
+      <span>↵</span>
+    </span>
+  );
+}
+
+function useFlash(ms = 1600): [boolean, () => void] {
+  const [on, setOn] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (timer.current) clearTimeout(timer.current);
+  }, []);
+  return [
+    on,
+    () => {
+      setOn(true);
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = setTimeout(() => setOn(false), ms);
+    },
+  ];
+}
+
+/** One-click field output: copies text and confirms inline (no modal, no toast hunt). */
+export function CopyButton({
+  label,
+  text,
+  testId,
+  icon,
+  variant = "secondary",
+}: {
+  label: string;
+  text: () => string | Promise<string>;
+  testId?: string;
+  icon?: ReactNode;
+  variant?: Variant;
+}) {
+  const [done, flash] = useFlash();
+  const [failed, setFailed] = useState(false);
+  return (
+    <Button
+      variant={variant}
+      data-testid={testId}
+      data-done={done || undefined}
+      icon={done ? <Check aria-hidden className="size-4" /> : (icon ?? <ClipboardCopy aria-hidden className="size-4" />)}
+      onClick={async () => {
+        const ok = await copyText(await text());
+        setFailed(!ok);
+        if (ok) flash();
+      }}
+    >
+      <span aria-live="polite">{done ? "Copied" : failed ? "Clipboard blocked" : label}</span>
+    </Button>
+  );
+}
+
+/** One-click file output with the same inline confirmation as CopyButton. */
+export function DownloadButton({
+  label,
+  file,
+  testId,
+  variant = "secondary",
+}: {
+  label: string;
+  file: () => { name: string; text: string; type: string } | Promise<{ name: string; text: string; type: string }>;
+  testId?: string;
+  variant?: Variant;
+}) {
+  const [done, flash] = useFlash();
+  return (
+    <Button
+      variant={variant}
+      data-testid={testId}
+      data-done={done || undefined}
+      icon={done ? <Check aria-hidden className="size-4" /> : <Download aria-hidden className="size-4" />}
+      onClick={async () => {
+        const f = await file();
+        downloadText(f.name, f.text, f.type);
+        flash();
+      }}
+    >
+      <span aria-live="polite">{done ? "Downloaded" : label}</span>
+    </Button>
   );
 }
 
@@ -191,7 +318,7 @@ export function ErrorNote({ title, children, code }: { title: string; children: 
 
 export function EmptyState({ icon, title, children }: { icon: ReactNode; title: string; children?: ReactNode }) {
   return (
-    <div className="inset flex flex-col items-center justify-center gap-2 px-6 py-10 text-center">
+    <div className="inset flex flex-col items-center justify-center gap-2 px-5 py-8 text-center">
       <span className="text-muted" aria-hidden>
         {icon}
       </span>

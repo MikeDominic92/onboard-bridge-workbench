@@ -6,12 +6,16 @@ import { countWords, jargonFreeScore, WORD_LIMIT } from "../lib/comms";
 import { countPiiLeaks } from "../lib/redact";
 import { errorMessage, type ErrorInfo } from "../hooks";
 import type { CommsApproveResult, CommsDraftResult } from "../lib/types";
-import { Button, Card, CardHeader, EmptyState, ErrorNote, Field, Hash, StatusBadge, cx } from "../components/ui";
+import { canonicalJson, sha256Hex } from "../lib/crypto";
+import { ledgerCurl, ledgerPythonRepro } from "../lib/fieldOutputs";
+import { useRunShortcut } from "../lib/hotkeys";
+import { Button, EmptyState, ErrorNote, Field, Hash, Panel, RunHint, StatusBadge, cx } from "../components/ui";
+import { FieldOutputs } from "../components/FieldOutputs";
 
 const SEVERITY_TONE = { P1: "block", P2: "warn", P3: "pass" } as const;
 
 export function CommsView() {
-  const { profile, evidence, receipts, refreshLedger, refreshEvents, notify } = useWorkbench();
+  const { mode, profile, evidence, receipts, refreshLedger, refreshEvents, notify } = useWorkbench();
   const [unverified, setUnverified] = useState(false);
   const [draft, setDraft] = useState<CommsDraftResult | null>(null);
   const [subject, setSubject] = useState("");
@@ -102,18 +106,38 @@ export function CommsView() {
   const decided = decision !== null;
   const chain = receipts;
   const ledger = chain ? [...chain.receipts].reverse() : [];
+  const apiMode = mode === "live" ? "live" : "standalone";
+  const origin = typeof window === "undefined" ? "" : window.location.origin;
+
+  // Cmd/Ctrl+Enter: draft first, then re-verify the chain once a draft exists.
+  useRunShortcut("comms", true, () => {
+    if (!draft && !drafting) void generate();
+    else if (!verifying) void verifyChain();
+  });
+
+  async function ledgerFile() {
+    const body = {
+      receipt_type: "onboardbridge.ledger.v1",
+      profile: profile.id,
+      exported_at: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
+      decision: decision ? { status: decision.status, receipt: decision.receipt } : null,
+      chain: chain ? { valid: chain.valid, verified: chain.verified, total: chain.total, broken_at: chain.broken_at } : null,
+      receipts: chain?.receipts ?? [],
+    };
+    const export_sha256 = await sha256Hex(canonicalJson(body));
+    return { name: "audit-ledger.json", text: JSON.stringify({ ...body, export_sha256 }, null, 2) + "\n", type: "application/json" };
+  }
 
   return (
     <div className="grid gap-4">
       <div className="min-w-0">
-        <p className="eyebrow">Customer comms desk</p>
-        <h1 className="text-xl font-semibold tracking-tight text-ink">Under-150-Word Customer Email and Escalation Approval Desk</h1>
+        <h1 className="text-lg font-semibold text-ink">Comms &amp; Ledger</h1>
+        <p className="text-xs text-muted">Under-150-word customer email, engineering escalation, mandatory human approval, and the SHA-256 receipt ledger.</p>
       </div>
 
-      <Card className="p-4 sm:p-5" aria-labelledby="evidence-heading">
-        <CardHeader
+      <Panel
           id="evidence-heading"
-          eyebrow={`Verified evidence · source: ${evidence.source}`}
+          sub={`Verified evidence, source ${evidence.source}`}
           title="Attached evidence and fault context"
           actions={
             <>
@@ -137,11 +161,12 @@ export function CommsView() {
                 data-testid="generate-draft"
               >
                 Generate Draft &amp; Escalation
+                <RunHint />
               </Button>
             </>
           }
-        />
-        <div className="mt-3 flex flex-wrap items-center gap-2">
+        >
+        <div className="flex flex-wrap items-center gap-2">
           {evidence.evidence_ids.map((id) => (
             <span key={id} className="badge badge-accent mono" data-testid="evidence-id">
               <Link2 aria-hidden className="size-3.5" />
@@ -150,7 +175,7 @@ export function CommsView() {
           ))}
           <span className="badge badge-neutral mono">{evidence.fault_code}</span>
         </div>
-        <p className="mt-2 text-sm text-ink-2">{evidence.summary}</p>
+        <p className="mt-2 text-[0.8125rem] text-ink-2">{evidence.summary}</p>
         {unverified ? (
           <p className="mt-2 text-sm text-warn" data-testid="unverified-armed">
             Guardrail demo armed: the next draft request sends <span className="mono">root_cause_verified=false</span> and must be rejected with HTTP 422.
@@ -163,21 +188,20 @@ export function CommsView() {
             </ErrorNote>
           </div>
         ) : null}
-      </Card>
+      </Panel>
 
       {draft ? (
         <div className="grid gap-4 lg:grid-cols-2">
-          <Card className="p-4 sm:p-5" aria-labelledby="email-heading">
-            <CardHeader
+          <Panel
               id="email-heading"
-              eyebrow="For HR / Legal readers"
+              sub="For HR and Legal readers"
               title={
                 <span className="inline-flex items-center gap-2">
-                  <Mail aria-hidden className="size-4 text-accent-text" /> Plain-English customer email
+                  <Mail aria-hidden className="size-4 text-muted" /> Plain-English customer email
                 </span>
               }
-            />
-            <div className="mt-4 grid gap-3">
+            >
+            <div className="grid gap-3">
               <Field label="Subject" htmlFor="email-subject">
                 <input id="email-subject" className="control" value={subject} onChange={(e) => setSubject(e.target.value)} />
               </Field>
@@ -191,20 +215,20 @@ export function CommsView() {
                   data-testid="email-body"
                 />
               </Field>
-              <dl className="inset grid grid-cols-3 gap-3 p-3">
-                <div className="min-w-0">
-                  <dt className="text-xs text-muted">Word count</dt>
-                  <dd className={cx("kpi text-lg font-semibold", overLimit ? "text-block" : "text-pass")} data-testid="word-count" aria-live="polite">
+              <dl className="ledger-strip !grid-cols-3">
+                <div className="ledger-cell !col-auto !px-2.5 !py-2">
+                  <dt className="ledger-label">Word count</dt>
+                  <dd className={cx("ledger-value text-sm", overLimit ? "text-block" : "text-pass")} data-testid="word-count" aria-live="polite">
                     {words} / {WORD_LIMIT} words
                   </dd>
                 </div>
-                <div className="min-w-0">
-                  <dt className="text-xs text-muted">Jargon-free score</dt>
-                  <dd className={cx("kpi text-lg font-semibold", jargon >= 0.95 ? "text-pass" : "text-warn")}>{jargon.toFixed(2)}</dd>
+                <div className="ledger-cell !col-auto !px-2.5 !py-2">
+                  <dt className="ledger-label">Jargon-free score</dt>
+                  <dd className={cx("ledger-value text-sm", jargon >= 0.95 ? "text-pass" : "text-warn")}>{jargon.toFixed(2)}</dd>
                 </div>
-                <div className="min-w-0">
-                  <dt className="text-xs text-muted">PII leaks</dt>
-                  <dd className={cx("kpi text-lg font-semibold", leaks ? "text-block" : "text-pass")}>{leaks}</dd>
+                <div className="ledger-cell !col-auto !px-2.5 !py-2">
+                  <dt className="ledger-label">PII leaks</dt>
+                  <dd className={cx("ledger-value text-sm", leaks ? "text-block" : "text-pass")}>{leaks}</dd>
                 </div>
               </dl>
               {overLimit ? (
@@ -212,21 +236,21 @@ export function CommsView() {
                   Over the {WORD_LIMIT}-word limit. Approval will be blocked by policy until the email is shortened.
                 </p>
               ) : null}
+              <FieldOutputs prefix="comms" update={() => `Subject: ${subject}\n\n${body}\n`} />
             </div>
-          </Card>
+          </Panel>
 
-          <Card className="p-4 sm:p-5" aria-labelledby="esc-heading">
-            <CardHeader
+          <Panel
               id="esc-heading"
-              eyebrow="For engineering"
+              sub="For engineering"
               title={
                 <span className="inline-flex items-center gap-2">
-                  <Ticket aria-hidden className="size-4 text-accent-text" /> Structured escalation ticket
+                  <Ticket aria-hidden className="size-4 text-muted" /> Structured escalation ticket
                 </span>
               }
               actions={<StatusBadge status={SEVERITY_TONE[draft.escalation.severity]} label={draft.escalation.severity} />}
-            />
-            <dl className="mt-4 grid gap-3 text-sm" data-testid="escalation">
+            >
+            <dl className="grid gap-3 text-sm" data-testid="escalation">
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="min-w-0">
                   <dt className="text-xs font-semibold text-muted">Ticket</dt>
@@ -276,44 +300,42 @@ export function CommsView() {
                 </dd>
               </div>
             </dl>
-          </Card>
+          </Panel>
         </div>
       ) : (
-        <Card className="p-4 sm:p-5">
-          <EmptyState icon={<Mail className="size-6" />} title="No draft yet">
-            Generate a draft from the attached evidence. The email and escalation cite only verified evidence IDs.
-          </EmptyState>
-        </Card>
+        <div className="panel">
+          <div className="panel-body">
+            <EmptyState icon={<Mail className="size-6" />} title="No draft yet">
+              Generate a draft from the attached evidence. The email and escalation cite only verified evidence IDs.
+            </EmptyState>
+          </div>
+        </div>
       )}
 
-      <Card className="p-4 sm:p-5" aria-labelledby="gate-heading">
-        <CardHeader
+      <Panel
           id="gate-heading"
-          eyebrow="Mandatory human approval gate"
+          sub="Nothing leaves OnboardBridge until a named human approves it. Every decision writes a SHA-256 hash-chained receipt."
           title={
             <span className="inline-flex items-center gap-2">
-              <Lock aria-hidden className="size-4 text-accent-text" /> Zero Autonomous Sends
+              <Lock aria-hidden className="size-4 text-muted" /> Mandatory human approval gate
             </span>
           }
-          description="Nothing leaves OnboardBridge until a named human approves it. Every approve or reject decision writes a SHA-256 hash-chained receipt."
-        />
-        <div className="mt-4 grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-          <Field label="Approver name" htmlFor="approver">
+        >
+        <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+          <Field label="Approver name" htmlFor="approver" hint="Your name or role, for example Onboarding Lead.">
             <input
               id="approver"
               className="control"
-              placeholder="e.g. Onboarding Lead"
               value={approver}
               onChange={(e) => setApprover(e.target.value)}
               autoComplete="off"
               data-testid="approver"
             />
           </Field>
-          <Field label="Approval note" htmlFor="approval-note">
+          <Field label="Approval note" htmlFor="approval-note" hint="What you checked before signing.">
             <input
               id="approval-note"
               className="control"
-              placeholder="e.g. Verified cert expiry against raw XML"
               value={note}
               onChange={(e) => setNote(e.target.value)}
               autoComplete="off"
@@ -364,13 +386,13 @@ export function CommsView() {
             </div>
           ) : null}
         </div>
-      </Card>
+      </Panel>
 
-      <Card className="p-4 sm:p-5" aria-labelledby="ledger-heading">
-        <CardHeader
+      <Panel
           id="ledger-heading"
-          eyebrow="Tamper-evident audit trail · newest first"
-          title="SHA-256 Audit Receipt Ledger"
+          sub="Tamper-evident audit trail, newest first"
+          title="SHA-256 audit receipt ledger"
+          bodyClassName="grid gap-3"
           actions={
             <>
               {chain ? (
@@ -392,37 +414,37 @@ export function CommsView() {
               </Button>
             </>
           }
-        />
-        {verifiedAt ? <p className="mt-2 text-xs text-muted tabular-nums">Recomputed every link from genesis at {verifiedAt}.</p> : null}
-        <div className="mt-3 max-h-[26rem] min-w-0 overflow-auto rounded-m border border-line">
-          <table className="w-full min-w-[46rem] text-left text-sm" data-testid="ledger">
-            <thead className="sticky top-0 bg-inset">
-              <tr className="text-xs text-muted">
-                <th scope="col" className="px-3 py-2 font-semibold">Seq</th>
-                <th scope="col" className="px-3 py-2 font-semibold">Action</th>
-                <th scope="col" className="px-3 py-2 font-semibold">Actor</th>
-                <th scope="col" className="px-3 py-2 font-semibold">Subject</th>
-                <th scope="col" className="px-3 py-2 font-semibold">prev_hash → receipt_hash</th>
+        >
+        {verifiedAt ? <p className="text-xs text-muted tabular-nums">Recomputed every link from genesis at {verifiedAt}.</p> : null}
+        <div className="max-h-[26rem] min-w-0 overflow-auto rounded-m border border-line">
+          <table className="data-table min-w-[46rem]" data-testid="ledger">
+            <thead>
+              <tr>
+                <th scope="col">Seq</th>
+                <th scope="col">Action</th>
+                <th scope="col">Actor</th>
+                <th scope="col">Subject</th>
+                <th scope="col">prev_hash → receipt_hash</th>
               </tr>
             </thead>
             <tbody>
               {ledger.map((r) => (
                 <tr
                   key={r.sequence}
-                  className={cx("border-t border-line", decision?.receipt.sequence === r.sequence && "bg-accent-soft")}
+                  className={cx(decision?.receipt.sequence === r.sequence && "bg-accent-soft")}
                   data-testid="ledger-row"
                 >
-                  <td className="px-3 py-2 font-semibold text-ink tabular-nums">#{r.sequence}</td>
-                  <td className="px-3 py-2">
+                  <td className="mono font-semibold text-ink">#{r.sequence}</td>
+                  <td>
                     <span
                       className={`badge ${r.action_type === "DRAFT_APPROVED" ? "badge-pass" : r.action_type === "DRAFT_REJECTED" ? "badge-warn" : "badge-neutral"} mono`}
                     >
                       {r.action_type}
                     </span>
                   </td>
-                  <td className="px-3 py-2 text-ink-2">{r.actor}</td>
-                  <td className="mono px-3 py-2 text-xs text-ink-2">{r.subject_ref}</td>
-                  <td className="px-3 py-2 whitespace-nowrap">
+                  <td className="text-ink-2">{r.actor}</td>
+                  <td className="mono text-xs text-ink-2">{r.subject_ref}</td>
+                  <td className="whitespace-nowrap">
                     <Hash value={r.prev_hash} chars={8} /> <span className="text-muted" aria-hidden>→</span>{" "}
                     <span className="hash font-medium text-ink" title={r.receipt_hash}>
                       {r.receipt_hash.slice(0, 12)}…{r.receipt_hash.slice(-4)}
@@ -433,7 +455,14 @@ export function CommsView() {
             </tbody>
           </table>
         </div>
-      </Card>
+        <FieldOutputs
+          prefix="ledger"
+          python={() => ledgerPythonRepro(apiMode, origin)}
+          curl={() => ledgerCurl(apiMode, origin)}
+          update={draft ? () => `Subject: ${subject}\n\n${body}\n` : undefined}
+          receipt={ledgerFile}
+        />
+      </Panel>
     </div>
   );
 }

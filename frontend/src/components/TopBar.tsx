@@ -1,52 +1,64 @@
-import { Gauge, Moon, PlayCircle, RotateCcw, Sun, Waypoints } from "lucide-react";
-import type { EvalScorecard, Profile, ProfileId, Theme } from "../lib/types";
-import { Button } from "./ui";
+import { useState } from "react";
+import { Popover } from "@base-ui/react/popover";
+import { Tabs } from "@base-ui/react/tabs";
+import { FlaskConical, Gauge, Moon, PlayCircle, RotateCcw, Sun, Waypoints } from "lucide-react";
+import type { ApiMode, EvalScorecard, Profile, ProfileId, ReceiptVerifyResult, Theme, ViewId } from "../lib/types";
+import { MOD_KEY, cx } from "./ui";
+
+export interface HeaderTab {
+  id: ViewId;
+  label: string;
+  short: string;
+}
 
 export function TopBar({
+  tabs,
   profiles,
   profileId,
   onProfileChange,
   theme,
   onToggleTheme,
+  mode,
+  evals,
+  receipts,
   onReset,
   resetting,
   onOpenTour,
   onOpenEvals,
-  evals,
 }: {
+  tabs: HeaderTab[];
   profiles: Profile[];
   profileId: ProfileId;
   onProfileChange: (id: ProfileId) => void;
   theme: Theme;
   onToggleTheme: () => void;
+  mode: ApiMode | null;
+  evals: EvalScorecard | null;
+  receipts: ReceiptVerifyResult | null;
   onReset: () => void;
   resetting: boolean;
   onOpenTour: () => void;
   onOpenEvals: () => void;
-  evals: EvalScorecard | null;
 }) {
   const nextMode = theme === "dark" ? "Day" : "Night";
   return (
-    <header className="surface-chrome sticky top-0 z-30" data-testid="topbar">
-      <div className="topbar-inner mx-auto w-full max-w-[1440px] px-3 py-2 sm:px-6">
-        <div className="topbar-brand flex min-w-0 items-center gap-2.5">
-          <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-m bg-accent text-on-accent">
-            <Waypoints className="size-5" strokeWidth={2.25} />
+    <header className="app-header surface-chrome" data-testid="topbar">
+      <div className="app-header-inner mx-auto w-full max-w-[1440px] px-3 sm:px-6">
+        <div className="hdr-brand flex min-w-0 items-center gap-2">
+          <span aria-hidden className="brand-mark">
+            <Waypoints className="size-4" strokeWidth={2.25} />
           </span>
-          <div className="min-w-0">
-            <p className="truncate text-[15px] font-semibold leading-tight tracking-tight text-ink">OnboardBridge</p>
-            <p className="hidden truncate text-xs leading-tight text-muted sm:block">Onboarding &amp; Integration Control Plane</p>
-          </div>
+          <p className="truncate text-sm font-bold text-ink">OnboardBridge</p>
         </div>
 
-        <div className="topbar-profile flex min-w-0 items-center gap-2">
-          <label htmlFor="profile-switcher" className="text-xs font-semibold whitespace-nowrap text-ink-2 max-sm:sr-only">
-            Profile
+        <div className="hdr-profile flex min-w-0 items-center gap-2">
+          <label htmlFor="profile-switcher" className="text-xs font-medium whitespace-nowrap text-muted max-sm:sr-only">
+            Tenant
           </label>
           <select
             id="profile-switcher"
             data-testid="profile-switcher"
-            className="control min-w-0 sm:max-w-[23rem]"
+            className="control min-w-0 sm:max-w-[17rem]"
             value={profileId}
             onChange={(e) => onProfileChange(e.target.value as ProfileId)}
           >
@@ -58,58 +70,125 @@ export function TopBar({
           </select>
         </div>
 
-        <div className="topbar-util flex items-center gap-1">
-          <Button
-            variant="ghost"
+        <Tabs.List aria-label="Workspace views" className="hdr-tabs tab-list">
+          {tabs.map(({ id, label, short }) => (
+            <Tabs.Tab key={id} value={id} className="tab" data-testid={`tab-${id}`}>
+              <span className="sm:hidden">{short}</span>
+              <span className="max-sm:hidden">{label}</span>
+            </Tabs.Tab>
+          ))}
+          <Tabs.Indicator className="tab-indicator" />
+        </Tabs.List>
+
+        <div className="hdr-right flex items-center gap-1">
+          <LabControls
+            mode={mode}
+            evals={evals}
+            receipts={receipts}
+            onReset={onReset}
+            resetting={resetting}
+            onOpenTour={onOpenTour}
+            onOpenEvals={onOpenEvals}
+          />
+          <button
+            type="button"
+            className="btn btn-ghost px-0"
             onClick={onToggleTheme}
-            icon={theme === "dark" ? <Sun aria-hidden className="size-4" /> : <Moon aria-hidden className="size-4" />}
             data-testid="theme-toggle"
             title={`Switch to ${nextMode} mode`}
-            className="px-2.5 sm:px-3"
           >
-            <span className="max-sm:sr-only">{nextMode}</span>
-            <span className="sr-only"> mode</span>
-          </Button>
-          <Button
-            variant="ghost"
-            onClick={onReset}
-            busy={resetting}
-            disabled={resetting}
-            icon={<RotateCcw aria-hidden className="size-4" />}
-            data-testid="reset-demo"
-            title="Reset Demo Data"
-            className="px-2.5 sm:px-3"
-          >
-            <span className="max-sm:sr-only">Reset Demo</span>
-            <span className="sr-only"> Data</span>
-          </Button>
-        </div>
-
-        <div className="topbar-actions flex items-center gap-1.5">
-          <Button
-            variant="secondary"
-            onClick={onOpenTour}
-            icon={<PlayCircle aria-hidden className="size-4" />}
-            data-testid="open-tour"
-            title="90s Guided Tour"
-            className="px-2.5 sm:px-3"
-          >
-            <span className="max-sm:sr-only">90s Guided Tour</span>
-          </Button>
-          <Button
-            variant="primary"
-            onClick={onOpenEvals}
-            icon={<Gauge aria-hidden className="size-4" />}
-            data-testid="open-evals"
-            title="Eval Scorecard"
-            className="px-2.5 sm:px-3"
-          >
-            <span className="max-sm:sr-only">Evals</span>
-            <span className="tabular-nums max-sm:sr-only">{evals ? `${evals.passed}/${evals.total}` : "…"}</span>
-            <span className="sr-only"> scorecard</span>
-          </Button>
+            {theme === "dark" ? <Sun aria-hidden className="size-4" /> : <Moon aria-hidden className="size-4" />}
+            <span className="sr-only">Switch to {nextMode} mode</span>
+          </button>
         </div>
       </div>
     </header>
+  );
+}
+
+function LabControls({
+  mode,
+  evals,
+  receipts,
+  onReset,
+  resetting,
+  onOpenTour,
+  onOpenEvals,
+}: {
+  mode: ApiMode | null;
+  evals: EvalScorecard | null;
+  receipts: ReceiptVerifyResult | null;
+  onReset: () => void;
+  resetting: boolean;
+  onOpenTour: () => void;
+  onOpenEvals: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const live = mode === "live";
+  const then = (fn: () => void) => () => {
+    setOpen(false);
+    fn();
+  };
+  return (
+    <Popover.Root open={open} onOpenChange={setOpen}>
+      <Popover.Trigger
+        className={cx("btn btn-ghost", "max-sm:px-0")}
+        data-testid="lab-controls"
+        data-api-mode={mode ?? "detecting"}
+      >
+        <FlaskConical aria-hidden className="size-4" />
+        <span className="max-sm:sr-only">Lab Controls</span>
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Positioner side="bottom" align="end" sideOffset={6} collisionPadding={12} className="z-50">
+          <Popover.Popup className="popover-popup" data-testid="lab-controls-popup">
+            <div className="border-b border-line px-3.5 py-3">
+              <Popover.Title className="text-sm font-semibold text-ink">Lab Controls</Popover.Title>
+              <Popover.Description className="mt-0.5 text-xs text-muted">
+                Sandbox tooling for demos and QA. None of it touches a real tenant.
+              </Popover.Description>
+            </div>
+            <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 border-b border-line px-3.5 py-3 text-xs">
+              <dt className="text-muted">Sandbox</dt>
+              <dd className="text-right font-medium text-ink" data-testid="api-mode" data-mode={mode ?? "detecting"}>
+                {mode === null ? "Detecting API…" : live ? "Live API" : "Standalone preview"}
+              </dd>
+              <dt className="text-muted">Seed</dt>
+              <dd className="mono text-right text-ink">20261207</dd>
+              <dt className="text-muted">Receipt chain</dt>
+              <dd className={cx("mono text-right", receipts?.valid === false ? "text-block" : "text-ink")}>
+                {receipts ? (receipts.valid ? `valid ${receipts.verified}/${receipts.total}` : `broken at #${receipts.broken_at}`) : "…"}
+              </dd>
+            </dl>
+            <div className="py-1">
+              <button type="button" className="menu-item" onClick={then(onOpenTour)} data-testid="open-tour">
+                <PlayCircle aria-hidden className="size-4" />
+                90s Guided Tour
+              </button>
+              <button type="button" className="menu-item" onClick={then(onOpenEvals)} data-testid="open-evals">
+                <Gauge aria-hidden className="size-4" />
+                <span className="min-w-0 flex-1">Eval Suite</span>
+                <span className="mono text-xs font-medium text-muted tabular-nums">
+                  {evals ? `${evals.passed}/${evals.total}` : "…"}
+                </span>
+              </button>
+              <button
+                type="button"
+                className="menu-item"
+                onClick={then(onReset)}
+                disabled={resetting}
+                data-testid="reset-demo"
+              >
+                <RotateCcw aria-hidden className="size-4" />
+                Reset Workspace
+              </button>
+            </div>
+            <p className="border-t border-line px-3.5 py-2.5 text-xs text-muted">
+              <span className="kbd">{MOD_KEY} ↵</span> runs the active check. <span className="kbd">Esc</span> closes.
+            </p>
+          </Popover.Popup>
+        </Popover.Positioner>
+      </Popover.Portal>
+    </Popover.Root>
   );
 }

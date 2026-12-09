@@ -39,32 +39,32 @@ const CLASSIFICATION: Record<WebhookFaultCode, { status: Status; text: string; r
   },
   HMAC_SIGNATURE_MISMATCH: {
     status: "block",
-    text: "401 Unauthorized — HMAC-SHA256 signature mismatch (sender and receiver hold different signing secrets, or the body was re-serialized before signing).",
+    text: "401 Unauthorized: HMAC-SHA256 signature mismatch (sender and receiver hold different signing secrets, or the body was re-serialized before signing).",
     retry: "Do not retry: a 401 is not transient. Rotate both ends to the same secret, sign the raw body bytes, then replay once.",
   },
   OAUTH_SCOPE_MISSING: {
     status: "block",
-    text: "403 Forbidden — the OAuth token is valid but lacks a required scope for this connector.",
+    text: "403 Forbidden: the OAuth token is valid but lacks a required scope for this connector.",
     retry: "Do not retry. Re-consent the connector with the missing scopes, mint a new token, then replay once.",
   },
   RATE_LIMITED_RETRY_BACKOFF: {
     status: "warn",
-    text: "429 Too Many Requests — receiver throttled the burst.",
+    text: "429 Too Many Requests: receiver throttled the burst.",
     retry: "Honor Retry-After; otherwise exponential backoff 1s → 2s → 4s → 8s (cap 30s) with ±20% jitter, max 5 attempts, then dead-letter.",
   },
   UPSTREAM_TIMEOUT_502: {
     status: "warn",
-    text: "502 Bad Gateway — receiver's upstream app timed out behind its proxy.",
+    text: "502 Bad Gateway: receiver's upstream app timed out behind its proxy.",
     retry: "Transient: retry with exponential backoff 2s → 4s → 8s (cap 30s) and an idempotency key so the assignment is not double-created.",
   },
   GATEWAY_TIMEOUT_504: {
     status: "warn",
-    text: "504 Gateway Timeout — the downstream completion callback exceeded the gateway deadline.",
+    text: "504 Gateway Timeout: the downstream completion callback exceeded the gateway deadline.",
     retry: "Retry with backoff 5s → 15s → 45s, and move slow callbacks to an async acknowledge-then-process pattern (respond 202 within 3s).",
   },
   PAYLOAD_REJECTED_400: {
     status: "block",
-    text: "400 Bad Request — receiver rejected the payload schema.",
+    text: "400 Bad Request: receiver rejected the payload schema.",
     retry: "Do not retry unchanged. Fix the payload field causing validation failure, then replay once.",
   },
 };

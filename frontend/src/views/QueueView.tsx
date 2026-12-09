@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react";
-import { Building2, Fingerprint, KeyRound, ScanSearch, TrendingUp, Users, Webhook } from "lucide-react";
+import { KeyRound, ScanSearch, Users, Webhook } from "lucide-react";
 import { useWorkbench } from "../state";
-import type { AlertKind } from "../lib/types";
-import { Button, Card, CardHeader, EmptyState, Kpi, Segmented, StatusBadge, formatSeconds } from "../components/ui";
+import type { AlertKind, Status } from "../lib/types";
+import { ROI_CARDS } from "../lib/roi";
+import { Button, EmptyState, Segmented, StatusBadge, cx, formatSeconds } from "../components/ui";
 
 type Filter = "all" | AlertKind;
 
@@ -12,137 +13,190 @@ const KIND_META: Record<AlertKind, { label: string; Icon: typeof KeyRound }> = {
   webhook: { label: "Webhook", Icon: Webhook },
 };
 
+const TONE_TEXT: Record<Status, string> = { pass: "text-pass", warn: "text-warn", block: "text-block" };
+
+function rateTone(pct: number | null): Status | null {
+  if (pct === null) return null;
+  return pct >= 95 ? "pass" : pct >= 90 ? "warn" : "block";
+}
+
 export function QueueView() {
   const { profile, tenant, events, inspectTrace } = useWorkbench();
   const [filter, setFilter] = useState<Filter>("all");
   const alerts = useMemo(() => events?.events ?? [], [events]);
   const visible = filter === "all" ? alerts : alerts.filter((a) => a.kind === filter);
   const count = (k: Filter) => (k === "all" ? alerts.length : alerts.filter((a) => a.kind === k).length);
-  const healthTone = tenant.health_score >= 80 ? "pass" : tenant.health_score >= 60 ? "warn" : "block";
+  const healthTone: Status = tenant.health_score >= 80 ? "pass" : tenant.health_score >= 60 ? "warn" : "block";
+
+  // Modeled integration rates (synthetic seed). Each keeps its impact note as tooltip metadata.
+  const rates = ROI_CARDS.map((card) => {
+    const hit = profile.roi.find((r) => r.label === card.label);
+    const pct = hit ? Number.parseFloat(hit.value) : NaN;
+    return { ...card, pct: Number.isFinite(pct) ? pct : null };
+  });
+  const [saml, scim, webhook] = rates;
 
   return (
     <div className="grid gap-4">
-      <Card className="p-4 sm:p-5" aria-labelledby="tenant-heading">
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
-          <div className="min-w-0">
-            <p className="eyebrow whitespace-nowrap" title={`${profile.short_label} preset · ${profile.archetype}`}>
-              Active tenant · {profile.short_label}
-            </p>
-            <h1 id="tenant-heading" className="mt-1 flex min-w-0 items-start gap-2 text-2xl font-semibold tracking-tight text-ink">
-              <Building2 aria-hidden className="mt-1 size-6 shrink-0 text-accent-text" />
-              <span className="min-w-0 break-words" style={{ textWrap: "balance" }} data-testid="tenant-name">
-                {tenant.name}
-              </span>
-            </h1>
-            <p className="mono mt-1 truncate text-sm text-ink-2" data-testid="tenant-domain">
+      <section aria-labelledby="tenant-heading" className="grid gap-1.5">
+        <h1 id="tenant-heading" className="sr-only">
+          Tenant health ledger for {tenant.name}
+        </h1>
+        <dl className="ledger-strip" data-testid="tenant-ledger">
+          <div className="ledger-cell ledger-cell-wide">
+            <dt className="ledger-label">Tenant</dt>
+            <dd className="ledger-value text-[0.9375rem]" data-testid="tenant-name" title={tenant.name}>
+              {tenant.name}
+            </dd>
+            <dd className="ledger-meta mono" data-testid="tenant-domain">
               {tenant.domain}
-            </p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <span className="badge badge-neutral">
-                <Fingerprint aria-hidden className="size-3.5" /> IdP · {tenant.idp}
-              </span>
-              <span className="badge badge-neutral">
-                <Users aria-hidden className="size-3.5" /> HRIS · {tenant.hris}
-              </span>
-              <span className="badge badge-accent">{tenant.stage}</span>
-            </div>
+            </dd>
           </div>
-          <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4 lg:min-w-[34rem]">
-            <Kpi label="Health score" value={`${tenant.health_score}/100`} tone={healthTone} size="lg" />
-            <Kpi label="Open blockers" value={tenant.open_blockers} tone={tenant.open_blockers ? "block" : "pass"} size="lg" />
-            <Kpi
-              label="Avg triage latency"
-              value={<span className="tabular-nums" data-testid="avg-triage-latency">{formatSeconds(tenant.avg_triage_latency_s ?? 0)}</span>}
-              size="lg"
-            />
-            <Kpi label="SHA-256 receipts" value={tenant.receipt_count} tone="accent" size="lg" />
-          </dl>
-        </div>
-      </Card>
-
-      <section aria-labelledby="roi-heading" className="grid gap-2">
-        <h2 id="roi-heading" className="eyebrow flex items-center gap-1.5">
-          <TrendingUp aria-hidden className="size-3.5" /> Modeled ROI for {profile.short_label} · synthetic seed
-        </h2>
-        <ul className="grid gap-3 sm:grid-cols-3">
-          {profile.roi.map((r) => (
-            <li key={r.label} className="card surface-matte p-4">
-              <p className="text-xs font-medium text-muted">{r.label}</p>
-              <p className="kpi mt-1 text-lg font-semibold text-ink">{r.value}</p>
-              <p className="mt-1 text-sm text-ink-2">{r.detail}</p>
-            </li>
-          ))}
-        </ul>
+          <div className="ledger-cell ledger-cell-wide">
+            <dt className="ledger-label">IdP / HRIS stack</dt>
+            <dd className="ledger-value text-[0.9375rem]" title={`${tenant.idp} / ${tenant.hris}`}>
+              {tenant.idp} <span className="font-normal text-muted">/</span> {tenant.hris}
+            </dd>
+            <dd className="ledger-meta" title={tenant.stage}>
+              {tenant.stage}
+            </dd>
+          </div>
+          <div className="ledger-cell">
+            <dt className="ledger-label">Health score</dt>
+            <dd className={cx("ledger-value", TONE_TEXT[healthTone])} data-testid="health-score">
+              {tenant.health_score}
+              <span className="text-xs font-medium text-muted">/100</span>
+            </dd>
+            <dd className="ledger-meta">{healthTone === "pass" ? "On track" : healthTone === "warn" ? "At risk" : "Blocked"}</dd>
+          </div>
+          {[saml, scim, webhook].map((r) =>
+            r ? (
+              <div key={r.key} className="ledger-cell" title={r.detail}>
+                <dt className="ledger-label">{r.label === "SCIM sync rate" ? "SCIM sync" : r.label.replace(/^./, (c) => c.toUpperCase())}</dt>
+                <dd className={cx("ledger-value", rateTone(r.pct) ? TONE_TEXT[rateTone(r.pct) as Status] : "text-muted")}>
+                  {r.pct === null ? "n/a" : `${r.pct.toFixed(1)}%`}
+                </dd>
+                <dd className="ledger-meta">Modeled, 30 days</dd>
+              </div>
+            ) : null,
+          )}
+          <div className="ledger-cell">
+            <dt className="ledger-label">Open blockers</dt>
+            <dd className={cx("ledger-value", tenant.open_blockers ? "text-block" : "text-pass")} data-testid="open-blockers">
+              {tenant.open_blockers}
+            </dd>
+            <dd className="ledger-meta">{tenant.open_blockers ? "Needs action" : "Clear"}</dd>
+          </div>
+          <div className="ledger-cell">
+            <dt className="ledger-label">SHA-256 receipts</dt>
+            <dd className="ledger-value mono text-accent-text">{tenant.receipt_count}</dd>
+            <dd className="ledger-meta">Hash chained</dd>
+          </div>
+        </dl>
+        <p className="text-xs text-muted">
+          SAML, SCIM and webhook rates are modeled from synthetic seed <span className="mono">20261207</span>. Hover a rate for its impact note.
+        </p>
       </section>
 
-      <Card className="p-4 sm:p-5" aria-labelledby="queue-heading">
-        <CardHeader
-          id="queue-heading"
-          eyebrow="Onboarding health queue"
-          title="Integration alerts"
-          description={profile.primary_workflow}
-          actionsClassName="w-full sm:w-auto"
-          actions={
-            <Segmented<Filter>
-              label="Filter alerts by type"
-              className="grid w-full grid-cols-2 sm:inline-flex sm:w-auto"
-              value={filter}
-              onChange={setFilter}
-              options={(["all", "saml", "scim", "webhook"] as const).map((k) => ({
-                value: k,
-                label: `${k === "all" ? "All" : KIND_META[k].label} ${count(k)}`,
-              }))}
-            />
-          }
-        />
+      <section className="panel" aria-labelledby="queue-heading">
+        <header className="panel-head">
+          <div className="min-w-0">
+            <h2 id="queue-heading" className="panel-title">
+              Integration alert queue
+            </h2>
+            <p className="panel-sub">
+              {profile.primary_workflow} Avg triage{" "}
+              <span className="mono font-medium text-ink-2" data-testid="avg-triage-latency">
+                {formatSeconds(tenant.avg_triage_latency_s ?? 0)}
+              </span>
+            </p>
+          </div>
+          <Segmented<Filter>
+            label="Filter alerts by channel"
+            className="max-sm:grid max-sm:w-full max-sm:grid-cols-4"
+            value={filter}
+            onChange={setFilter}
+            options={(["all", "saml", "scim", "webhook"] as const).map((k) => ({
+              value: k,
+              label: k === "all" ? "All" : KIND_META[k].label,
+              count: count(k),
+              testId: `filter-${k}`,
+            }))}
+          />
+        </header>
         {events === null ? (
-          <p className="mt-4 text-sm text-ink-2" role="status">
+          <p className="panel-body text-sm text-ink-2" role="status">
             Loading alerts…
           </p>
         ) : visible.length === 0 ? (
-          <div className="mt-4">
-            <EmptyState icon={<ScanSearch className="size-6" />} title="No alerts for this filter" />
+          <div className="panel-body">
+            <EmptyState icon={<ScanSearch className="size-6" />} title="No alerts on this channel" />
           </div>
         ) : (
-          <ul className="mt-4 grid gap-2" data-testid="alert-list">
-            {visible.map((a) => {
-              const { Icon, label } = KIND_META[a.kind];
-              return (
-                <li
-                  key={a.id}
-                  className="inset grid gap-3 p-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:p-3.5"
-                  data-testid="alert-row"
-                  data-kind={a.kind}
-                >
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <StatusBadge status={a.severity} />
-                      <span className="badge badge-neutral">
-                        <Icon aria-hidden className="size-3.5" /> {label}
-                      </span>
-                      <span className="mono text-xs text-muted">{a.fault_code}</span>
-                    </div>
-                    <p className="mt-1.5 text-sm font-semibold text-ink">{a.title}</p>
-                    <p className="mt-0.5 text-sm text-ink-2">{a.detail}</p>
-                    <p className="mt-1 text-xs text-muted tabular-nums">
-                      {a.id} · detected {a.detected_at.slice(11, 19)} UTC{a.triage_latency_s === null ? "" : ` · triaged in ${formatSeconds(a.triage_latency_s)}`}
-                    </p>
-                  </div>
-                  <Button
-                    variant="secondary"
-                    icon={<ScanSearch aria-hidden className="size-4" />}
-                    onClick={() => inspectTrace(a.kind, a.sample_id)}
-                    data-testid={`inspect-${a.sample_id}`}
-                  >
-                    Inspect Trace
-                    <span className="sr-only">: {a.title}</span>
-                  </Button>
-                </li>
-              );
-            })}
-          </ul>
+          <div className="min-w-0 overflow-x-auto">
+            <table className="data-table stack-table" data-testid="alert-list">
+              <thead>
+                <tr>
+                  <th scope="col" className="w-[6.5rem]">Severity</th>
+                  <th scope="col" className="w-[7rem]">Channel</th>
+                  <th scope="col" className="w-[13rem]">Code</th>
+                  <th scope="col">Issue &amp; impact</th>
+                  <th scope="col" className="w-[7.5rem]">Detected UTC</th>
+                  <th scope="col" className="w-[9rem]">
+                    <span className="sr-only">Action</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {visible.map((a) => {
+                  const { Icon, label } = KIND_META[a.kind];
+                  return (
+                    <tr key={a.id} data-testid="alert-row" data-kind={a.kind}>
+                      <td data-cell="severity">
+                        <StatusBadge status={a.severity} />
+                      </td>
+                      <td data-cell="channel">
+                        <span className="inline-flex items-center gap-1.5 font-medium text-ink-2">
+                          <Icon aria-hidden className="size-3.5 text-muted" />
+                          {label}
+                        </span>
+                      </td>
+                      <td data-cell="code">
+                        <span className="mono text-xs font-medium text-ink [overflow-wrap:anywhere]">{a.fault_code}</span>
+                        <span className="mono block text-[0.6875rem] text-muted">{a.id}</span>
+                      </td>
+                      <td data-cell="issue" className="min-w-0">
+                        <p className="font-semibold text-ink">{a.title}</p>
+                        <p className="mt-0.5 text-[0.8125rem] text-ink-2">{a.detail}</p>
+                      </td>
+                      <td data-cell="detected" className="mono text-xs whitespace-nowrap text-ink-2">
+                        {a.detected_at.slice(11, 19)}
+                        {a.triage_latency_s === null ? null : (
+                          <span className="block text-[0.6875rem] text-muted max-[899.98px]:hidden">
+                            triaged {formatSeconds(a.triage_latency_s)}
+                          </span>
+                        )}
+                      </td>
+                      <td data-cell="action" className="text-right">
+                        <Button
+                          variant="secondary"
+                          icon={<ScanSearch aria-hidden className="size-4" />}
+                          onClick={() => inspectTrace(a.kind, a.sample_id)}
+                          data-testid={`inspect-${a.sample_id}`}
+                          className="max-[899.98px]:w-full"
+                        >
+                          Inspect Trace
+                          <span className="sr-only">: {a.title}</span>
+                        </Button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
-      </Card>
+      </section>
     </div>
   );
 }

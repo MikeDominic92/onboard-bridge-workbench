@@ -55,16 +55,24 @@ function resolvedColors(): DiagramColors {
   return out;
 }
 
-const PROOF_ANCHOR: Array<{ value: string; label: string }> = [
-  { value: "122", label: "Live B2B tickets" },
-  { value: "5x", label: "Monthly throughput" },
-  { value: "47%", label: "Zero-edit rate" },
-  { value: "3", label: "Reopened" },
-  { value: "942", label: "KB pages" },
-  { value: "231", label: "SHA-256 receipts" },
-  { value: "1,170", label: "Eval lab runs" },
-  { value: "0.708", label: "Eval lab BSS" },
+/** Production operations proof anchor. Stored as numbers and formatted at render time. */
+const PROOF_ANCHOR: Array<{ n: number; format: "int" | "multiple" | "percent" | "ratio"; label: string }> = [
+  { n: 122, format: "int", label: "Live B2B tickets" },
+  { n: 5, format: "multiple", label: "Monthly throughput" },
+  { n: 0.47, format: "percent", label: "Zero-edit rate" },
+  { n: 3, format: "int", label: "Reopened" },
+  { n: 942, format: "int", label: "KB pages" },
+  { n: 231, format: "int", label: "SHA-256 receipts" },
+  { n: 1170, format: "int", label: "Eval lab runs" },
+  { n: 0.708, format: "ratio", label: "Eval lab BSS" },
 ];
+
+function formatProof(p: (typeof PROOF_ANCHOR)[number]): string {
+  if (p.format === "percent") return `${Math.round(p.n * 100)}%`;
+  if (p.format === "multiple") return `${p.n}x`;
+  if (p.format === "ratio") return p.n.toFixed(3);
+  return p.n.toLocaleString("en-US");
+}
 
 /** Split a contract summary ("a · b · c") into chips; never leaves a wrapped leading middle dot. */
 const contractParts = (text: string): string[] =>
@@ -217,7 +225,7 @@ export function ArchitectureView({ theme }: { theme: Theme }) {
           <ul className="grid grid-cols-2 gap-x-3 gap-y-2 sm:grid-cols-4">
             {PROOF_ANCHOR.map((p) => (
               <li key={p.label} className="min-w-0">
-                <p className="kpi text-lg font-semibold tabular-nums text-ink">{p.value}</p>
+                <p className="kpi text-lg font-semibold tabular-nums text-ink">{formatProof(p)}</p>
                 <p className="text-xs text-muted">{p.label}</p>
               </li>
             ))}

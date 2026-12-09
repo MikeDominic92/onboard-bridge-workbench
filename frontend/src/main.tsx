@@ -1,11 +1,10 @@
 // Design tokens load first so every later layer (Tailwind, app styles) resolves semantic variables.
 import "./styles/tokens.css";
-import "@fontsource/inter/400.css";
-import "@fontsource/inter/500.css";
-import "@fontsource/inter/600.css";
-import "@fontsource/inter/700.css";
-import "@fontsource/jetbrains-mono/400.css";
-import "@fontsource/jetbrains-mono/500.css";
+// Self-hosted fonts (zero CDN): Plus Jakarta Sans Variable for UI, IBM Plex Mono for payloads and hashes.
+import "@fontsource-variable/plus-jakarta-sans/wght.css";
+import "@fontsource/ibm-plex-mono/400.css";
+import "@fontsource/ibm-plex-mono/500.css";
+import "@fontsource/ibm-plex-mono/600.css";
 import "./styles/app.css";
 
 import { StrictMode } from "react";

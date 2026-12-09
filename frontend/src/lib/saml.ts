@@ -145,7 +145,7 @@ export const SAML_REMEDIATION: Record<SamlFaultCode, string[]> = {
     "Re-export IdP metadata after the change and re-run the inspector against a fresh assertion.",
   ],
   ENTITY_ID_MISMATCH: [
-    "Compare the IdP Issuer value with the Entity ID configured in the service-provider SSO settings — they must match exactly, including scheme and trailing path.",
+    "Compare the IdP Issuer value with the Entity ID configured in the service-provider SSO settings. They must match exactly, including scheme and trailing path.",
     "If the customer re-created the IdP app, import the new IdP metadata so the Entity ID updates in one step.",
     "Re-run a test sign-in and confirm the Issuer check passes.",
   ],
@@ -156,7 +156,7 @@ export const SAML_REMEDIATION: Record<SamlFaultCode, string[]> = {
   ],
   CLOCK_SKEW_EXCEEDED: [
     "Ask the customer to confirm NTP time sync on the IdP host (or on-prem federation server); drift above 300 seconds is rejected.",
-    "Do not widen the SP tolerance window beyond 300 seconds — fix the clock source instead.",
+    "Do not widen the SP tolerance window beyond 300 seconds. Fix the clock source instead.",
     "Re-issue a fresh assertion after the clock is corrected and re-inspect the IssueInstant delta.",
   ],
   NAMEID_MISSING: [
@@ -188,7 +188,7 @@ export function inspectSaml(req: SamlInspectRequest, evidenceId: string): SamlIn
 
   // 1. Entity ID (IdP Issuer)
   const issuer = firstByLocalName(assertion, NS_ASSERTION, "Issuer")?.textContent?.trim() ?? "";
-  metadata["Issuer"] = issuer || "—";
+  metadata["Issuer"] = issuer || "(none)";
   checks.push(
     issuer === req.expected_entity_id
       ? check("entity_id", "pass", req.expected_entity_id, issuer, "Issuer matches the configured IdP Entity ID.")
@@ -205,8 +205,8 @@ export function inspectSaml(req: SamlInspectRequest, evidenceId: string): SamlIn
   const destination = response.getAttribute("Destination") ?? "";
   const scd = firstByLocalName(assertion, NS_ASSERTION, "SubjectConfirmationData");
   const recipient = scd?.getAttribute("Recipient") ?? "";
-  metadata["Destination"] = destination || "—";
-  metadata["Recipient"] = recipient || "—";
+  metadata["Destination"] = destination || "(none)";
+  metadata["Recipient"] = recipient || "(none)";
   const acsOk = destination === req.expected_acs_url && recipient === req.expected_acs_url;
   checks.push(
     acsOk
@@ -232,8 +232,8 @@ export function inspectSaml(req: SamlInspectRequest, evidenceId: string): SamlIn
     checks.push(check("cert_expiry", "block", "Valid DER X.509", "(unparseable)", "Signing certificate is missing or not valid DER."));
   } else {
     const daysLeft = Math.floor((Date.parse(cert.notAfter) - receivedMs) / 86_400_000);
-    metadata["Cert Subject CN"] = cert.subject["CN"] ?? "—";
-    metadata["Cert Issuer CN"] = cert.issuer["CN"] ?? "—";
+    metadata["Cert Subject CN"] = cert.subject["CN"] ?? "(none)";
+    metadata["Cert Issuer CN"] = cert.issuer["CN"] ?? "(none)";
     metadata["Cert Not Before"] = cert.notBefore.replace(".000Z", "Z");
     metadata["Cert Not After"] = cert.notAfter.replace(".000Z", "Z");
     metadata["Cert Days Remaining"] = String(daysLeft);
@@ -267,7 +267,7 @@ export function inspectSaml(req: SamlInspectRequest, evidenceId: string): SamlIn
   const nameIdEl = firstByLocalName(assertion, NS_ASSERTION, "NameID");
   const nameId = nameIdEl?.textContent?.trim() ?? "";
   metadata["NameID"] = nameId ? redactPii(nameId).text : "(missing)";
-  metadata["NameID Format"] = nameIdEl?.getAttribute("Format")?.split(":").pop() ?? "—";
+  metadata["NameID Format"] = nameIdEl?.getAttribute("Format")?.split(":").pop() ?? "(none)";
   checks.push(
     nameId
       ? check("name_id", "pass", "Non-empty NameID", redactPii(nameId).text, "Subject NameID present.")
@@ -277,9 +277,9 @@ export function inspectSaml(req: SamlInspectRequest, evidenceId: string): SamlIn
   // 5. Clock skew
   const issueInstant = assertion.getAttribute("IssueInstant") ?? response.getAttribute("IssueInstant") ?? "";
   const skewS = issueInstant ? Math.round((Date.parse(issueInstant) - receivedMs) / 1000) : NaN;
-  metadata["IssueInstant"] = issueInstant || "—";
+  metadata["IssueInstant"] = issueInstant || "(none)";
   metadata["Received At"] = receivedAt;
-  metadata["Clock Skew (s)"] = Number.isFinite(skewS) ? (skewS > 0 ? `+${skewS}` : String(skewS)) : "—";
+  metadata["Clock Skew (s)"] = Number.isFinite(skewS) ? (skewS > 0 ? `+${skewS}` : String(skewS)) : "(none)";
   checks.push(
     Number.isFinite(skewS) && Math.abs(skewS) <= MAX_SKEW_S
       ? check("clock_skew", "pass", `|Δ| ≤ ${MAX_SKEW_S}s`, `${skewS}s`, "IdP and SP clocks agree within tolerance.")
@@ -301,7 +301,7 @@ export function inspectSaml(req: SamlInspectRequest, evidenceId: string): SamlIn
   const digest = sig ? (firstByLocalName(sig, NS_DSIG, "DigestValue")?.textContent?.trim() ?? "") : "";
   const sigValue = sig ? (firstByLocalName(sig, NS_DSIG, "SignatureValue")?.textContent?.trim() ?? "") : "";
   const assertionId = assertion.getAttribute("ID") ?? "";
-  metadata["Assertion ID"] = assertionId || "—";
+  metadata["Assertion ID"] = assertionId || "(none)";
   metadata["Signature Alg"] = sigAlg ? (sigAlg.split("#").pop() ?? sigAlg) : "(none)";
   const sigProblems: string[] = [];
   if (!sig) sigProblems.push("no ds:Signature on the Assertion");

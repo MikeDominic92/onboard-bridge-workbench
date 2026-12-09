@@ -118,7 +118,7 @@ export function TourDialog({
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="badge badge-accent tabular-nums">
                       <Clock aria-hidden className="size-3.5" />
-                      {p.start}–{p.end}s
+                      {p.start} to {p.end}s
                     </span>
                     <h3 className="text-sm font-semibold text-ink">
                       <span className="text-muted tabular-nums">{i + 1}. </span>
