@@ -12,7 +12,8 @@ export interface GlanceCopy {
   /** Three verified proof points, 6 to 10 words each. */
   proof: [string, string, string];
   /** The one obvious action and the trace it opens. */
-  action: { label: string; kind: AlertKind; sampleId: string };
+  /** sampleId targets the standalone fixture; fault resolves the same trace when the live API names it differently. */
+  action: { label: string; kind: AlertKind; sampleId: string; fault: string };
   /** One line shown after the action runs. */
   takeaway: string;
 }
@@ -27,7 +28,7 @@ export const GLANCE: Record<ProfileId, GlanceCopy> = {
       "10 active cloud and identity certifications, including Okta",
       "231 audit receipts and 11 safety gates in daily use",
     ],
-    action: { label: "See Broken Login Fix", kind: "saml", sampleId: "saml-eth-cert-expired" },
+    action: { label: "See Broken Login Fix", kind: "saml", sampleId: "saml-eth-cert-expired", fault: "CERT_EXPIRED" },
     takeaway:
       "An expired login key was locking out every employee. The app named it in seconds and drafted the HR note, replacing a two day ticket loop.",
   },
@@ -40,7 +41,7 @@ export const GLANCE: Record<ProfileId, GlanceCopy> = {
       "1,170-run AI evaluation lab with zero unhandled errors",
       "10+ years B2B support at 99% CSAT",
     ],
-    action: { label: "See Rejected Message Fix", kind: "webhook", sampleId: "wh-hs-401" },
+    action: { label: "See Rejected Message Fix", kind: "webhook", sampleId: "wh-hs-401", fault: "HMAC_SIGNATURE_MISMATCH" },
     takeaway:
       "A mismatched security key made the customer's system reject every new message. One replay proved it, so the trial stays on schedule.",
   },
@@ -53,7 +54,7 @@ export const GLANCE: Record<ProfileId, GlanceCopy> = {
       "Former AWS Cloud Support Engineer, 10+ years B2B",
       "231 immutable audit receipts, 11 deterministic safety gates",
     ],
-    action: { label: "See Former Staff Access Caught", kind: "scim", sampleId: "scim-dop-orphan" },
+    action: { label: "See Former Staff Access Caught", kind: "scim", sampleId: "scim-dop-orphan", fault: "ORPHANED_DEPROVISIONED_USER" },
     takeaway:
       "A departed employee still had access. The app flagged it before go live, closing a security gap without a manual audit.",
   },
@@ -66,7 +67,7 @@ export const GLANCE: Record<ProfileId, GlanceCopy> = {
       "480+ Python automation scripts, 500+ logged defect fixes",
       "942-page knowledge library and 40 reusable workflow skills",
     ],
-    action: { label: "See Broken Login Fix", kind: "saml", sampleId: "saml-lms-skew" },
+    action: { label: "See Broken Login Fix", kind: "saml", sampleId: "saml-lms-skew", fault: "CLOCK_SKEW_EXCEEDED" },
     takeaway:
       "The customer's login server clock ran almost seven minutes fast and rejected learners. The app named it and drafted the fix, so courses start on time.",
   },

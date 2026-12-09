@@ -36,7 +36,10 @@ export function GlanceStrip() {
   };
 
   const run = () => {
-    inspectTrace(copy.action.kind, copy.action.sampleId);
+    const { kind, sampleId, fault } = copy.action;
+    const pool: ReadonlyArray<{ id: string; expected_fault: string }> = profile.samples[kind];
+    const target = pool.find((s) => s.id === sampleId) ?? pool.find((s) => s.expected_fault === fault);
+    inspectTrace(kind, target?.id ?? sampleId);
     setRan(true);
   };
 
@@ -49,7 +52,7 @@ export function GlanceStrip() {
         </h2>
         <button
           type="button"
-          className="btn btn-ghost glance-toggle"
+          className="btn btn-ghost btn-lead glance-toggle"
           onClick={toggle}
           aria-expanded={!hidden}
           aria-controls="glance-body"
@@ -81,7 +84,7 @@ export function GlanceStrip() {
           <h3 className="ledger-label">Watch it work</h3>
           <button
             type="button"
-            className="btn btn-primary w-full whitespace-normal"
+            className="btn btn-primary btn-lead w-full whitespace-normal"
             onClick={run}
             data-testid="glance-action"
           >

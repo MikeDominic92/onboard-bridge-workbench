@@ -54,7 +54,7 @@ export function EvalScoreBody({ evals }: { evals: EvalScorecard }) {
       </div>
 
       <h3 className="mt-5 text-sm font-semibold text-ink">Gate metrics · Wilson 95% confidence intervals</h3>
-      <div className="mt-2 min-w-0 overflow-x-auto">
+      <div className="matte-well mt-2 min-w-0 overflow-x-auto px-3">
         <table className="w-full min-w-[34rem] text-left text-sm">
           <thead>
             <tr className="border-b border-line text-xs text-muted">
@@ -140,7 +140,7 @@ export function EvalDialog({
       <Dialog.Portal>
         <Dialog.Backdrop className="dialog-backdrop" />
         <Dialog.Viewport className="dialog-viewport">
-          <Dialog.Popup className="dialog-popup p-4 sm:p-6" data-testid="eval-dialog">
+          <Dialog.Popup className="dialog-popup glass glass-float p-4 sm:p-6" data-testid="eval-dialog">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="eyebrow">Statistical eval gate</p>

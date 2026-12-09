@@ -26,7 +26,7 @@ export function Toast({ toast, onDismiss }: { toast: ToastMessage | null; onDism
       className="pointer-events-none fixed inset-x-3 bottom-3 z-40 flex justify-center sm:inset-x-auto sm:right-6 sm:bottom-6"
     >
       {toast ? (
-        <div key={toast.id} className="toast pointer-events-auto flex max-w-md items-center gap-3 py-1 pr-1 pl-3.5" data-testid="toast">
+        <div key={toast.id} className="toast glass glass-float glass-rim pointer-events-auto flex max-w-md items-center gap-3 py-1 pr-1 pl-3.5" data-testid="toast">
           <Icon aria-hidden className={`size-4 shrink-0 ${TONE_CLASS[toast.tone]}`} />
           <p className="min-w-0 py-2 text-sm text-ink">{toast.message}</p>
           <button type="button" className="btn btn-ghost shrink-0 px-2" onClick={onDismiss}>

@@ -59,10 +59,10 @@ export const STAGES: Stage[] = [
     id: "store",
     n: 2,
     title: ["Synthetic Trace", "Store"],
-    tag: "seed=20261207",
+    tag: "fixed seed, RFC 2606",
     column: "Ingest",
-    invariant: "Every trace is generated from seed=20261207 on RFC 2606 domains (.invalid / .example). Identical input always yields identical output.",
-    input: "seed=20261207",
+    invariant: "Every trace is generated from one fixed seed on RFC 2606 domains (.invalid / .example). Identical input always yields identical output.",
+    input: "fixed seed + preset",
     output: "SAML XML · HRIS + SCIM JSON · signed deliveries",
     metric: (c) => ({
       value: String(c.profile.samples.saml.length + c.profile.samples.scim.length + c.profile.samples.webhook.length),

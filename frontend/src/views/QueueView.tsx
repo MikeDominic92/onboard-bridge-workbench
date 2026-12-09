@@ -45,7 +45,7 @@ export function QueueView() {
   const [saml, scim, webhook] = rates;
 
   return (
-    <div className="grid gap-4">
+    <div className="grid gap-5">
       <section aria-labelledby="tenant-heading" className="grid gap-1.5">
         <h1 id="tenant-heading" className="sr-only">
           Tenant health ledger for {tenant.name}
@@ -120,7 +120,7 @@ export function QueueView() {
           </div>
           <Segmented<Filter>
             label="Filter alerts by channel"
-            className="max-sm:grid max-sm:w-full max-sm:grid-cols-4"
+            className="max-sm:grid max-sm:w-full max-sm:grid-cols-4 max-[25rem]:grid-cols-2"
             value={filter}
             onChange={setFilter}
             options={(["all", "saml", "scim", "webhook"] as const).map((k) => ({

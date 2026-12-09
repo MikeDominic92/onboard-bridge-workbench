@@ -20,7 +20,12 @@ export function Button({
   ...rest
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; busy?: boolean; icon?: ReactNode }) {
   return (
-    <button type={type} className={cx("btn", `btn-${variant}`, className)} aria-busy={busy || undefined} {...rest}>
+    <button
+      type={type}
+      className={cx("btn", `btn-${variant}`, (icon || busy) && children ? "btn-lead" : null, className)}
+      aria-busy={busy || undefined}
+      {...rest}
+    >
       {busy ? <LoaderCircle aria-hidden className="size-4 animate-spin" /> : icon}
       {children}
     </button>

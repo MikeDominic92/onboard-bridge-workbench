@@ -83,7 +83,7 @@ export function TourDialog({
       <Dialog.Portal>
         <Dialog.Backdrop className="dialog-backdrop" />
         <Dialog.Viewport className="dialog-viewport">
-          <Dialog.Popup className="dialog-popup p-4 sm:p-6" data-testid="tour-dialog">
+          <Dialog.Popup className="dialog-popup glass glass-float p-4 sm:p-6" data-testid="tour-dialog">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="eyebrow">Guided demo · 90 seconds</p>

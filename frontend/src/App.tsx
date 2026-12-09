@@ -211,7 +211,7 @@ export function App() {
             Could not load the live workspace: {bootError}
           </p>
         ) : (
-          <p className="text-sm text-ink-2">Loading synthetic onboarding workspace…</p>
+          <p className="text-sm text-ink-2">Loading onboarding workspace…</p>
         )}
       </div>
     );
@@ -228,7 +228,7 @@ export function App() {
       >
         Skip to workspace
       </a>
-      <Tabs.Root value={view} onValueChange={(v) => navigate(v as ViewId)} className="min-h-dvh bg-canvas text-ink">
+      <Tabs.Root value={view} onValueChange={(v) => navigate(v as ViewId)} className="app-shell min-h-dvh bg-canvas text-ink">
         <TopBar
           tabs={TABS}
           profiles={profiles ?? []}
@@ -244,7 +244,7 @@ export function App() {
           onOpenTour={() => setTourOpen(true)}
           onOpenEvals={() => setEvalOpen(true)}
         />
-        <main id="workspace" tabIndex={-1} className="mx-auto grid w-full max-w-[1440px] grid-cols-[minmax(0,1fr)] gap-4 px-3 pt-4 pb-10 sm:px-6">
+        <main id="workspace" tabIndex={-1} className="mx-auto grid w-full max-w-[1440px] grid-cols-[minmax(0,1fr)] gap-5 px-3 pt-5 pb-10 sm:px-6">
           {view === "architecture" ? null : <GlanceStrip />}
           <Tabs.Panel value="queue" keepMounted className="[[hidden]]:hidden">
             <QueueView key={viewKey} />

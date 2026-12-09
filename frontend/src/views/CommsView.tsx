@@ -129,7 +129,7 @@ export function CommsView() {
   }
 
   return (
-    <div className="grid gap-4">
+    <div className="grid gap-5">
       <div className="min-w-0">
         <h1 className="text-lg font-semibold text-ink">Customer Updates</h1>
         <p className="text-xs text-muted">A short plain-English customer email, an engineering escalation, a required human sign-off, and a tamper-proof audit log (SHA-256).</p>

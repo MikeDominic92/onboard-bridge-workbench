@@ -183,7 +183,7 @@ export function WebhookView() {
   const stale = tsSigned && lab?.ageS != null && Math.abs(lab.ageS) > TOLERANCE_S;
 
   return (
-    <div className="grid gap-4">
+    <div className="grid gap-5">
       <div className="min-w-0">
         <h1 className="text-lg font-semibold text-ink">
           Alert Delivery <span className="mono text-xs font-medium text-muted">Webhook replay</span>

@@ -42,7 +42,7 @@ export function TopBar({
 }) {
   const nextMode = theme === "dark" ? "Day" : "Night";
   return (
-    <header className="app-header surface-chrome" data-testid="topbar">
+    <header className="app-header glass glass-rim" data-testid="topbar">
       <div className="app-header-inner mx-auto w-full max-w-[1440px] px-3 sm:px-6">
         <div className="hdr-brand flex min-w-0 items-center gap-2">
           <span aria-hidden className="brand-mark">
@@ -132,7 +132,7 @@ function LabControls({
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger
-        className={cx("btn btn-ghost", "max-sm:px-0")}
+        className={cx("btn btn-ghost btn-lead", "max-sm:px-0")}
         data-testid="lab-controls"
         data-api-mode={mode ?? "detecting"}
       >
@@ -141,7 +141,7 @@ function LabControls({
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner side="bottom" align="end" sideOffset={6} collisionPadding={12} className="z-50">
-          <Popover.Popup className="popover-popup" data-testid="lab-controls-popup">
+          <Popover.Popup className="popover-popup glass glass-float glass-rim" data-testid="lab-controls-popup">
             <div className="border-b border-line px-3.5 py-3">
               <Popover.Title className="text-sm font-semibold text-ink">Lab Controls</Popover.Title>
               <Popover.Description className="mt-0.5 text-xs text-muted">

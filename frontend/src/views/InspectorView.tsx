@@ -44,7 +44,7 @@ export function InspectorView() {
   }, [preload]);
 
   return (
-    <div className="grid gap-4">
+    <div className="grid gap-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-lg font-semibold text-ink">
@@ -227,7 +227,7 @@ function SamlPanel({ active }: { active: boolean }) {
 
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-      <Panel id="saml-input-heading" title="SAML 2.0 assertion" sub="Preset trace from the synthetic tenant">
+      <Panel id="saml-input-heading" title="SAML 2.0 assertion" sub="Preset trace from this tenant">
         <div className="grid gap-3">
           <Field label="Sample trace" htmlFor="saml-sample">
             <select
