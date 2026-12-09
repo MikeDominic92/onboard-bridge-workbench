@@ -1,0 +1,37 @@
+{
+  "id": "ethena-compliance-saas",
+  "short": "ethena",
+  "name": "Compliance Training SaaS",
+  "archetype": "Compliance Training SaaS for HR and Legal buyers",
+  "tagline": "Unblock day-one compliance training when SSO, HRIS sync, and assignment callbacks break.",
+  "primary_idp": "Okta",
+  "hris_source": "Workday",
+  "tenant_id": "tn-harborview",
+  "tenant_name": "Harborview Financial Group",
+  "domain": "harborview-financial.invalid",
+  "product_label": "your compliance training portal",
+  "contact_name": "Avery Ashdown",
+  "scenario": [
+    "Expired Okta X.509 SAML signing certificate blocks employee sign in",
+    "Workday HRIS push returns SCIM 409 duplicate externalId for a rehire",
+    "Training assignment webhook fails with HTTP 502 from the customer gateway"
+  ],
+  "recommended_focus": {
+    "saml_trace_id": "saml-ethena-01",
+    "scim_run_id": "scim-ethena-01",
+    "webhook_event_id": "wh-ethena-01"
+  },
+  "kpis": {
+    "open_blockers": 3,
+    "saml_health_pct": 91.4,
+    "scim_sync_rate_pct": 96.2,
+    "webhook_delivery_pct": 88.7
+  },
+  "roi_highlights": [
+    "Root cause isolated in under 2 minutes instead of a 2-day ticket loop",
+    "118-word plain-English HR email approved with zero protocol jargon",
+    "Every human decision sealed in a SHA-256 audit receipt"
+  ],
+  "is_default_alias": true,
+  "default_profile": "ethena-compliance-saas"
+}

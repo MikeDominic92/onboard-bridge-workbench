@@ -1,0 +1,35 @@
+{
+  "id": "helpscout-solutions-mcp",
+  "short": "helpscout",
+  "name": "Customer Support SaaS and MCP",
+  "archetype": "Customer Support SaaS with MCP inbox connectors",
+  "tagline": "Run a tailored POC that proves webhook and MCP connector reliability before the buyer signs.",
+  "primary_idp": "Google Workspace",
+  "hris_source": "BambooHR",
+  "tenant_id": "tn-cedarpine",
+  "tenant_name": "Cedar and Pine Outfitters",
+  "domain": "cedarpine-outfitters.invalid",
+  "product_label": "your support workspace",
+  "contact_name": "Jordan Calloway",
+  "scenario": [
+    "Conversation webhook HMAC signature mismatch after a secret rotation",
+    "MCP inbox connector returns OAuth 403 for a missing write scope",
+    "Customer POC discovery trace captures three integration requirements"
+  ],
+  "recommended_focus": {
+    "saml_trace_id": "saml-helpscout-01",
+    "scim_run_id": "scim-helpscout-01",
+    "webhook_event_id": "wh-helpscout-01"
+  },
+  "kpis": {
+    "open_blockers": 2,
+    "saml_health_pct": 97.8,
+    "scim_sync_rate_pct": 94.5,
+    "webhook_delivery_pct": 82.3
+  },
+  "roi_highlights": [
+    "POC environment tailored to the buyer in one click with zero code forks",
+    "20-line stdlib Python repro hands engineering a zero-secret test case",
+    "OAuth scope gap named precisely, cutting connector back-and-forth"
+  ]
+}

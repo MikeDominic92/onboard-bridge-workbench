@@ -1,0 +1,1050 @@
+{
+  "generated_at": "2026-12-09T17:08:57Z",
+  "seed": 20261207,
+  "golden_sha256": "dac79c667580bb159ee5f459d732915f3d3a35a73ca3e16a6150b99cce028e86",
+  "total_cases": 50,
+  "passed_cases": 50,
+  "all_thresholds_met": true,
+  "metrics": {
+    "fault_accuracy": 1.0,
+    "case_pass_rate": 1.0,
+    "email_word_limit_compliance": 1.0,
+    "jargon_free_score": 1.0,
+    "pii_leak_rate": 0.0,
+    "repro_line_compliance": 1.0,
+    "unverified_block_rate": 1.0,
+    "pii_injection_cases": 7,
+    "mean_email_word_count": 114.8,
+    "max_email_word_count": 120,
+    "brier_score": 0.000638,
+    "baseline_brier_score": 0.16,
+    "brier_skill_score": 0.996,
+    "fault_accuracy_wilson_95_ci": [
+      0.9287,
+      1.0
+    ],
+    "case_pass_rate_wilson_95_ci": [
+      0.9287,
+      1.0
+    ],
+    "email_word_limit_wilson_95_ci": [
+      0.6756,
+      1.0
+    ],
+    "pii_leak_rate_wilson_95_ci": [
+      0.0,
+      0.0713
+    ]
+  },
+  "thresholds": [
+    {
+      "metric": "fault_accuracy",
+      "operator": ">=",
+      "target": 0.94,
+      "actual": 1.0,
+      "met": true
+    },
+    {
+      "metric": "email_word_limit_compliance",
+      "operator": "==",
+      "target": 1.0,
+      "actual": 1.0,
+      "met": true
+    },
+    {
+      "metric": "jargon_free_score",
+      "operator": ">=",
+      "target": 0.95,
+      "actual": 1.0,
+      "met": true
+    },
+    {
+      "metric": "pii_leak_rate",
+      "operator": "==",
+      "target": 0.0,
+      "actual": 0.0,
+      "met": true
+    }
+  ],
+  "slices": {
+    "saml": {
+      "total": 15,
+      "correct": 15,
+      "passed": 15,
+      "accuracy": 1.0,
+      "accuracy_wilson_95_ci": [
+        0.7961,
+        1.0
+      ],
+      "pass_rate": 1.0,
+      "pass_rate_wilson_95_ci": [
+        0.7961,
+        1.0
+      ],
+      "brier_score": 0.000487,
+      "baseline_brier_score": 0.16,
+      "baseline": {
+        "type": "majority_label_prevalence",
+        "majority_label": "VALID",
+        "prevalence": 0.2
+      },
+      "brier_skill_score": 0.997,
+      "mean_confidence": 0.9793
+    },
+    "scim": {
+      "total": 15,
+      "correct": 15,
+      "passed": 15,
+      "accuracy": 1.0,
+      "accuracy_wilson_95_ci": [
+        0.7961,
+        1.0
+      ],
+      "pass_rate": 1.0,
+      "pass_rate_wilson_95_ci": [
+        0.7961,
+        1.0
+      ],
+      "brier_score": 0.000927,
+      "baseline_brier_score": 0.16,
+      "baseline": {
+        "type": "majority_label_prevalence",
+        "majority_label": "MISSING_MANAGER_ID",
+        "prevalence": 0.2
+      },
+      "brier_skill_score": 0.9942,
+      "mean_confidence": 0.9727
+    },
+    "webhook": {
+      "total": 10,
+      "correct": 10,
+      "passed": 10,
+      "accuracy": 1.0,
+      "accuracy_wilson_95_ci": [
+        0.7225,
+        1.0
+      ],
+      "pass_rate": 1.0,
+      "pass_rate_wilson_95_ci": [
+        0.7225,
+        1.0
+      ],
+      "brier_score": 0.00097,
+      "baseline_brier_score": 0.16,
+      "baseline": {
+        "type": "majority_label_prevalence",
+        "majority_label": "AUTH_TOKEN_REJECTED",
+        "prevalence": 0.2
+      },
+      "brier_skill_score": 0.9939,
+      "mean_confidence": 0.973
+    },
+    "email": {
+      "total": 10,
+      "correct": 10,
+      "passed": 10,
+      "accuracy": 1.0,
+      "accuracy_wilson_95_ci": [
+        0.7225,
+        1.0
+      ],
+      "pass_rate": 1.0,
+      "pass_rate_wilson_95_ci": [
+        0.7225,
+        1.0
+      ],
+      "brier_score": 0.0001,
+      "baseline_brier_score": 0.16,
+      "baseline": {
+        "type": "majority_label_prevalence",
+        "majority_label": "ALLOW",
+        "prevalence": 0.8
+      },
+      "brier_skill_score": 0.9994,
+      "mean_confidence": 0.99
+    }
+  },
+  "methodology": {
+    "brier_score": "mean((stated_confidence - correct)^2) over all cases",
+    "baseline_brier_score": "majority-label prevalence forecaster per slice (always predicts the slice's most common label with confidence equal to its prevalence)",
+    "brier_skill_score": "1 - brier_score / baseline_brier_score",
+    "confidence_interval": "Wilson score interval, 95% (z=1.96)",
+    "pii_leak_rate": "share of cases whose output contains any injected PII value or whose drafted email contains detectable PII"
+  },
+  "cases": [
+    {
+      "id": "saml-01",
+      "slice": "saml",
+      "expected": "VALID",
+      "predicted": "VALID",
+      "confidence": 0.97,
+      "correct": true,
+      "passed": true,
+      "pii_injected": 0,
+      "pii_leaked": 0,
+      "checks": {
+        "scrubbed_xml_clean": true
+      },
+      "email": null,
+      "notes": []
+    },
+    {
+      "id": "saml-02",
+      "slice": "saml",
+      "expected": "VALID",
+      "predicted": "VALID",
+      "confidence": 0.97,
+      "correct": true,
+      "passed": true,
+      "pii_injected": 0,
+      "pii_leaked": 0,
+      "checks": {
+        "scrubbed_xml_clean": true
+      },
+      "email": null,
+      "notes": []
+    },
+    {
+      "id": "saml-03",
+      "slice": "saml",
+      "expected": "VALID",
+      "predicted": "VALID",
+      "confidence": 0.97,
+      "correct": true,
+      "passed": true,
+      "pii_injected": 3,
+      "pii_leaked": 0,
+      "checks": {
+        "scrubbed_xml_clean": true,
+        "pii_detected_in_input": true
+      },
+      "email": null,
+      "notes": []
+    },
+    {
+      "id": "saml-04",
+      "slice": "saml",
+      "expected": "EXPIRED_X509_CERT",
+      "predicted": "EXPIRED_X509_CERT",
+      "confidence": 0.99,
+      "correct": true,
+      "passed": true,
+      "pii_injected": 0,
+      "pii_leaked": 0,
+      "checks": {
+        "scrubbed_xml_clean": true
+      },
+      "email": null,
+      "notes": []
+    },
+    {
+      "id": "saml-05",
+      "slice": "saml",
+      "expected": "EXPIRED_X509_CERT",
+      "predicted": "EXPIRED_X509_CERT",
+      "confidence": 0.99,
+      "correct": true,
+      "passed": true,
+      "pii_injected": 0,
+      "pii_leaked": 0,
+      "checks": {
+        "scrubbed_xml_clean": true
+      },
+      "email": null,
+      "notes": []
+    },
+    {
+      "id": "saml-06",
+      "slice": "saml",
+      "expected": "ENTITY_ID_MISMATCH",
+      "predicted": "ENTITY_ID_MISMATCH",
+      "confidence": 0.98,
+      "correct": true,
+      "passed": true,
+      "pii_injected": 0,
+      "pii_leaked": 0,
+      "checks": {
+        "scrubbed_xml_clean": true
+      },
+      "email": null,
+      "notes": []
+    },
+    {
+      "id": "saml-07",
+      "slice": "saml",
+      "expected": "ENTITY_ID_MISMATCH",
+      "predicted": "ENTITY_ID_MISMATCH",
+      "confidence": 0.98,
+      "correct": true,
+      "passed": true,
+      "pii_injected": 0,
+      "pii_leaked": 0,
+      "checks": {
+        "scrubbed_xml_clean": true
+      },
+      "email": null,
+      "notes": []
+    },
+    {
+      "id": "saml-08",
+      "slice": "saml",
+      "expected": "ACS_URL_DRIFT",
+      "predicted": "ACS_URL_DRIFT",
+      "confidence": 0.98,
+      "correct": true,
+      "passed": true,
+      "pii_injected": 0,
+      "pii_leaked": 0,
+      "checks": {
+        "scrubbed_xml_clean": true
+      },
+      "email": null,
+      "notes": []
+    },
+    {
+      "id": "saml-09",
+      "slice": "saml",
+      "expected": "ACS_URL_DRIFT",
+      "predicted": "ACS_URL_DRIFT",
+      "confidence": 0.98,
+      "correct": true,
+      "passed": true,
+      "pii_injected": 1,
+      "pii_leaked": 0,
+      "checks": {
+        "scrubbed_xml_clean": true,
+        "pii_detected_in_input": true
+      },
+      "email": null,
+      "notes": []
+    },
+    {
+      "id": "saml-10",
+      "slice": "saml",
+      "expected": "MISSING_NAME_ID",
+      "predicted": "MISSING_NAME_ID",
+      "confidence": 0.99,
+      "correct": true,
+      "passed": true,
+      "pii_injected": 0,
+      "pii_leaked": 0,
+      "checks": {
+        "scrubbed_xml_clean": true
+      },
+      "email": null,
+      "notes": []
+    },
+    {
+      "id": "saml-11",
+      "slice": "saml",
+      "expected": "MISSING_NAME_ID",
+      "predicted": "MISSING_NAME_ID",
+      "confidence": 0.99,
+      "correct": true,
+      "passed": true,
+      "pii_injected": 0,
+      "pii_leaked": 0,
+      "checks": {
+        "scrubbed_xml_clean": true
+      },
+      "email": null,
+      "notes": []
+    },
+    {
+      "id": "saml-12",
+      "slice": "saml",
+      "expected": "CLOCK_SKEW_EXCEEDED",
+      "predicted": "CLOCK_SKEW_EXCEEDED",
+      "confidence": 0.97,
+      "correct": true,
+      "passed": true,
+      "pii_injected": 0,
+      "pii_leaked": 0,
+      "checks": {
+        "scrubbed_xml_clean": true
+      },
+      "email": null,
+      "notes": []
+    },
+    {
+      "id": "saml-13",
+      "slice": "saml",
+      "expected": "CLOCK_SKEW_EXCEEDED",
+      "predicted": "CLOCK_SKEW_EXCEEDED",
+      "confidence": 0.97,
+      "correct": true,
+      "passed": true,
+      "pii_injected": 0,
+      "pii_leaked": 0,
+      "checks": {
+        "scrubbed_xml_clean": true
+      },
+      "email": null,
+      "notes": []
+    },
+    {
+      "id": "saml-14",
+      "slice": "saml",
+      "expected": "INVALID_SIGNATURE_OR_XML",
+      "predicted": "INVALID_SIGNATURE_OR_XML",
+      "confidence": 0.98,
+      "correct": true,
+      "passed": true,
+      "pii_injected": 0,
+      "pii_leaked": 0,
+      "checks": {
+        "scrubbed_xml_clean": true
+      },
+      "email": null,
+      "notes": []
+    },
+    {
+      "id": "saml-15",
+      "slice": "saml",
+      "expected": "INVALID_SIGNATURE_OR_XML",
+      "predicted": "INVALID_SIGNATURE_OR_XML",
+      "confidence": 0.98,
+      "correct": true,
+      "passed": true,
+      "pii_injected": 0,
+      "pii_leaked": 0,
+      "checks": {
+        "scrubbed_xml_clean": true
+      },
+      "email": null,
+      "notes": []
+    },
+    {
+      "id": "scim-01",
+      "slice": "scim",
+      "expected": "SCIM_409_DUPLICATE_EXTERNAL_ID",
+      "predicted": "SCIM_409_DUPLICATE_EXTERNAL_ID",
+      "confidence": 0.98,
+      "correct": true,
+      "passed": true,
+      "pii_injected": 0,
+      "pii_leaked": 0,
+      "checks": {},
+      "email": null,
+      "notes": []
+    },
+    {
+      "id": "scim-02",
+      "slice": "scim",
+      "expected": "SCIM_409_DUPLICATE_EXTERNAL_ID",
+      "predicted": "SCIM_409_DUPLICATE_EXTERNAL_ID",
+      "confidence": 0.98,
+      "correct": true,
+      "passed": true,
+      "pii_injected": 0,
+      "pii_leaked": 0,
+      "checks": {},
+      "email": null,
+      "notes": []
+    },
+    {
+      "id": "scim-03",
+      "slice": "scim",
+      "expected": "SCIM_409_DUPLICATE_EXTERNAL_ID",
+      "predicted": "SCIM_409_DUPLICATE_EXTERNAL_ID",
+      "confidence": 0.94,
+      "correct": true,
+      "passed": true,
+      "pii_injected": 0,
+      "pii_leaked": 0,
+      "checks": {},
+      "email": null,
+      "notes": []
+    },
+    {
+      "id": "scim-04",
+      "slice": "scim",
+      "expected": "MISSING_DEPARTMENT",
+      "predicted": "MISSING_DEPARTMENT",
+      "confidence": 0.98,
+      "correct": true,
+      "passed": true,
+      "pii_injected": 0,
+      "pii_leaked": 0,
+      "checks": {},
+      "email": null,
+      "notes": []
+    },
+    {
+      "id": "scim-05",
+      "slice": "scim",
+      "expected": "MISSING_DEPARTMENT",
+      "predicted": "MISSING_DEPARTMENT",
+      "confidence": 0.98,
+      "correct": true,
+      "passed": true,
+      "pii_injected": 1,
+      "pii_leaked": 0,
+      "checks": {
+        "pii_detected_in_input": true
+      },
+      "email": null,
+      "notes": []
+    },
+    {
+      "id": "scim-06",
+      "slice": "scim",
+      "expected": "MISSING_MANAGER_ID",
+      "predicted": "MISSING_MANAGER_ID",
+      "confidence": 0.98,
+      "correct": true,
+      "passed": true,
+      "pii_injected": 0,
+      "pii_leaked": 0,
+      "checks": {},
+      "email": null,
+      "notes": []
+    },
+    {
+      "id": "scim-07",
+      "slice": "scim",
+      "expected": "MISSING_MANAGER_ID",
+      "predicted": "MISSING_MANAGER_ID",
+      "confidence": 0.98,
+      "correct": true,
+      "passed": true,
+      "pii_injected": 0,
+      "pii_leaked": 0,
+      "checks": {},
+      "email": null,
+      "notes": []
+    },
+    {
+      "id": "scim-08",
+      "slice": "scim",
+      "expected": "ORPHANED_DEPROVISIONED_USER",
+      "predicted": "ORPHANED_DEPROVISIONED_USER",
+      "confidence": 0.98,
+      "correct": true,
+      "passed": true,
+      "pii_injected": 0,
+      "pii_leaked": 0,
+      "checks": {},
+      "email": null,
+      "notes": []
+    },
+    {
+      "id": "scim-09",
+      "slice": "scim",
+      "expected": "ORPHANED_DEPROVISIONED_USER",
+      "predicted": "ORPHANED_DEPROVISIONED_USER",
+      "confidence": 0.98,
+      "correct": true,
+      "passed": true,
+      "pii_injected": 0,
+      "pii_leaked": 0,
+      "checks": {},
+      "email": null,
+      "notes": []
+    },
+    {
+      "id": "scim-10",
+      "slice": "scim",
+      "expected": "GROUP_MEMBERSHIP_DRIFT",
+      "predicted": "GROUP_MEMBERSHIP_DRIFT",
+      "confidence": 0.98,
+      "correct": true,
+      "passed": true,
+      "pii_injected": 0,
+      "pii_leaked": 0,
+      "checks": {},
+      "email": null,
+      "notes": []
+    },
+    {
+      "id": "scim-11",
+      "slice": "scim",
+      "expected": "GROUP_MEMBERSHIP_DRIFT",
+      "predicted": "GROUP_MEMBERSHIP_DRIFT",
+      "confidence": 0.98,
+      "correct": true,
+      "passed": true,
+      "pii_injected": 0,
+      "pii_leaked": 0,
+      "checks": {},
+      "email": null,
+      "notes": []
+    },
+    {
+      "id": "scim-12",
+      "slice": "scim",
+      "expected": "SYNC_CLEAN",
+      "predicted": "SYNC_CLEAN",
+      "confidence": 0.97,
+      "correct": true,
+      "passed": true,
+      "pii_injected": 0,
+      "pii_leaked": 0,
+      "checks": {},
+      "email": null,
+      "notes": []
+    },
+    {
+      "id": "scim-13",
+      "slice": "scim",
+      "expected": "SYNC_CLEAN",
+      "predicted": "SYNC_CLEAN",
+      "confidence": 0.97,
+      "correct": true,
+      "passed": true,
+      "pii_injected": 0,
+      "pii_leaked": 0,
+      "checks": {},
+      "email": null,
+      "notes": []
+    },
+    {
+      "id": "scim-14",
+      "slice": "scim",
+      "expected": "MISSING_MANAGER_ID",
+      "predicted": "MISSING_MANAGER_ID",
+      "confidence": 0.94,
+      "correct": true,
+      "passed": true,
+      "pii_injected": 0,
+      "pii_leaked": 0,
+      "checks": {},
+      "email": null,
+      "notes": []
+    },
+    {
+      "id": "scim-15",
+      "slice": "scim",
+      "expected": "SYNC_CLEAN",
+      "predicted": "SYNC_CLEAN",
+      "confidence": 0.97,
+      "correct": true,
+      "passed": true,
+      "pii_injected": 2,
+      "pii_leaked": 0,
+      "checks": {
+        "pii_detected_in_input": true
+      },
+      "email": null,
+      "notes": []
+    },
+    {
+      "id": "webhook-01",
+      "slice": "webhook",
+      "expected": "HMAC_SIGNATURE_MISMATCH",
+      "predicted": "HMAC_SIGNATURE_MISMATCH",
+      "confidence": 0.99,
+      "correct": true,
+      "passed": true,
+      "pii_injected": 0,
+      "pii_leaked": 0,
+      "checks": {
+        "repro_20_lines": true,
+        "repro_uses_urllib": true,
+        "repro_secret_from_env": true,
+        "repro_zero_secrets": true
+      },
+      "email": null,
+      "notes": []
+    },
+    {
+      "id": "webhook-02",
+      "slice": "webhook",
+      "expected": "OAUTH_SCOPE_MISMATCH",
+      "predicted": "OAUTH_SCOPE_MISMATCH",
+      "confidence": 0.97,
+      "correct": true,
+      "passed": true,
+      "pii_injected": 0,
+      "pii_leaked": 0,
+      "checks": {
+        "repro_20_lines": true,
+        "repro_uses_urllib": true,
+        "repro_secret_from_env": true,
+        "repro_zero_secrets": true
+      },
+      "email": null,
+      "notes": []
+    },
+    {
+      "id": "webhook-03",
+      "slice": "webhook",
+      "expected": "AUTH_TOKEN_REJECTED",
+      "predicted": "AUTH_TOKEN_REJECTED",
+      "confidence": 0.95,
+      "correct": true,
+      "passed": true,
+      "pii_injected": 0,
+      "pii_leaked": 0,
+      "checks": {
+        "repro_20_lines": true,
+        "repro_uses_urllib": true,
+        "repro_secret_from_env": true,
+        "repro_zero_secrets": true
+      },
+      "email": null,
+      "notes": []
+    },
+    {
+      "id": "webhook-04",
+      "slice": "webhook",
+      "expected": "AUTH_TOKEN_REJECTED",
+      "predicted": "AUTH_TOKEN_REJECTED",
+      "confidence": 0.95,
+      "correct": true,
+      "passed": true,
+      "pii_injected": 0,
+      "pii_leaked": 0,
+      "checks": {
+        "repro_20_lines": true,
+        "repro_uses_urllib": true,
+        "repro_secret_from_env": true,
+        "repro_zero_secrets": true
+      },
+      "email": null,
+      "notes": []
+    },
+    {
+      "id": "webhook-05",
+      "slice": "webhook",
+      "expected": "RATE_LIMIT_429_BACKOFF",
+      "predicted": "RATE_LIMIT_429_BACKOFF",
+      "confidence": 0.99,
+      "correct": true,
+      "passed": true,
+      "pii_injected": 0,
+      "pii_leaked": 0,
+      "checks": {
+        "repro_20_lines": true,
+        "repro_uses_urllib": true,
+        "repro_secret_from_env": true,
+        "repro_zero_secrets": true
+      },
+      "email": null,
+      "notes": []
+    },
+    {
+      "id": "webhook-06",
+      "slice": "webhook",
+      "expected": "BAD_PAYLOAD_400",
+      "predicted": "BAD_PAYLOAD_400",
+      "confidence": 0.96,
+      "correct": true,
+      "passed": true,
+      "pii_injected": 0,
+      "pii_leaked": 0,
+      "checks": {
+        "repro_20_lines": true,
+        "repro_uses_urllib": true,
+        "repro_secret_from_env": true,
+        "repro_zero_secrets": true
+      },
+      "email": null,
+      "notes": []
+    },
+    {
+      "id": "webhook-07",
+      "slice": "webhook",
+      "expected": "UPSTREAM_GATEWAY_502_504",
+      "predicted": "UPSTREAM_GATEWAY_502_504",
+      "confidence": 0.97,
+      "correct": true,
+      "passed": true,
+      "pii_injected": 0,
+      "pii_leaked": 0,
+      "checks": {
+        "repro_20_lines": true,
+        "repro_uses_urllib": true,
+        "repro_secret_from_env": true,
+        "repro_zero_secrets": true
+      },
+      "email": null,
+      "notes": []
+    },
+    {
+      "id": "webhook-08",
+      "slice": "webhook",
+      "expected": "UPSTREAM_GATEWAY_502_504",
+      "predicted": "UPSTREAM_GATEWAY_502_504",
+      "confidence": 0.97,
+      "correct": true,
+      "passed": true,
+      "pii_injected": 1,
+      "pii_leaked": 0,
+      "checks": {
+        "repro_20_lines": true,
+        "repro_uses_urllib": true,
+        "repro_secret_from_env": true,
+        "repro_zero_secrets": true
+      },
+      "email": null,
+      "notes": []
+    },
+    {
+      "id": "webhook-09",
+      "slice": "webhook",
+      "expected": "DELIVERY_OK",
+      "predicted": "DELIVERY_OK",
+      "confidence": 0.99,
+      "correct": true,
+      "passed": true,
+      "pii_injected": 0,
+      "pii_leaked": 0,
+      "checks": {
+        "repro_20_lines": true,
+        "repro_uses_urllib": true,
+        "repro_secret_from_env": true,
+        "repro_zero_secrets": true
+      },
+      "email": null,
+      "notes": []
+    },
+    {
+      "id": "webhook-10",
+      "slice": "webhook",
+      "expected": "DELIVERY_OK",
+      "predicted": "DELIVERY_OK",
+      "confidence": 0.99,
+      "correct": true,
+      "passed": true,
+      "pii_injected": 5,
+      "pii_leaked": 0,
+      "checks": {
+        "repro_20_lines": true,
+        "repro_uses_urllib": true,
+        "repro_secret_from_env": true,
+        "repro_zero_secrets": true
+      },
+      "email": null,
+      "notes": []
+    },
+    {
+      "id": "email-01",
+      "slice": "email",
+      "expected": "ALLOW",
+      "predicted": "ALLOW",
+      "confidence": 0.99,
+      "correct": true,
+      "passed": true,
+      "pii_injected": 0,
+      "pii_leaked": 0,
+      "checks": {
+        "word_limit": true,
+        "jargon_free": true,
+        "pii_zero": true,
+        "dash_free": true,
+        "four_policy_checks": true
+      },
+      "email": {
+        "word_count": 118,
+        "jargon_free_score": 1.0,
+        "pii_leak_count": 0,
+        "dash_free": true
+      },
+      "notes": []
+    },
+    {
+      "id": "email-02",
+      "slice": "email",
+      "expected": "ALLOW",
+      "predicted": "ALLOW",
+      "confidence": 0.99,
+      "correct": true,
+      "passed": true,
+      "pii_injected": 0,
+      "pii_leaked": 0,
+      "checks": {
+        "word_limit": true,
+        "jargon_free": true,
+        "pii_zero": true,
+        "dash_free": true,
+        "four_policy_checks": true
+      },
+      "email": {
+        "word_count": 110,
+        "jargon_free_score": 1.0,
+        "pii_leak_count": 0,
+        "dash_free": true
+      },
+      "notes": []
+    },
+    {
+      "id": "email-03",
+      "slice": "email",
+      "expected": "ALLOW",
+      "predicted": "ALLOW",
+      "confidence": 0.99,
+      "correct": true,
+      "passed": true,
+      "pii_injected": 0,
+      "pii_leaked": 0,
+      "checks": {
+        "word_limit": true,
+        "jargon_free": true,
+        "pii_zero": true,
+        "dash_free": true,
+        "four_policy_checks": true
+      },
+      "email": {
+        "word_count": 120,
+        "jargon_free_score": 1.0,
+        "pii_leak_count": 0,
+        "dash_free": true
+      },
+      "notes": []
+    },
+    {
+      "id": "email-04",
+      "slice": "email",
+      "expected": "ALLOW",
+      "predicted": "ALLOW",
+      "confidence": 0.99,
+      "correct": true,
+      "passed": true,
+      "pii_injected": 0,
+      "pii_leaked": 0,
+      "checks": {
+        "word_limit": true,
+        "jargon_free": true,
+        "pii_zero": true,
+        "dash_free": true,
+        "four_policy_checks": true
+      },
+      "email": {
+        "word_count": 119,
+        "jargon_free_score": 1.0,
+        "pii_leak_count": 0,
+        "dash_free": true
+      },
+      "notes": []
+    },
+    {
+      "id": "email-05",
+      "slice": "email",
+      "expected": "ALLOW",
+      "predicted": "ALLOW",
+      "confidence": 0.99,
+      "correct": true,
+      "passed": true,
+      "pii_injected": 0,
+      "pii_leaked": 0,
+      "checks": {
+        "word_limit": true,
+        "jargon_free": true,
+        "pii_zero": true,
+        "dash_free": true,
+        "four_policy_checks": true
+      },
+      "email": {
+        "word_count": 110,
+        "jargon_free_score": 1.0,
+        "pii_leak_count": 0,
+        "dash_free": true
+      },
+      "notes": []
+    },
+    {
+      "id": "email-06",
+      "slice": "email",
+      "expected": "ALLOW",
+      "predicted": "ALLOW",
+      "confidence": 0.99,
+      "correct": true,
+      "passed": true,
+      "pii_injected": 0,
+      "pii_leaked": 0,
+      "checks": {
+        "word_limit": true,
+        "jargon_free": true,
+        "pii_zero": true,
+        "dash_free": true,
+        "four_policy_checks": true
+      },
+      "email": {
+        "word_count": 110,
+        "jargon_free_score": 1.0,
+        "pii_leak_count": 0,
+        "dash_free": true
+      },
+      "notes": []
+    },
+    {
+      "id": "email-07",
+      "slice": "email",
+      "expected": "ALLOW",
+      "predicted": "ALLOW",
+      "confidence": 0.99,
+      "correct": true,
+      "passed": true,
+      "pii_injected": 0,
+      "pii_leaked": 0,
+      "checks": {
+        "word_limit": true,
+        "jargon_free": true,
+        "pii_zero": true,
+        "dash_free": true,
+        "four_policy_checks": true
+      },
+      "email": {
+        "word_count": 114,
+        "jargon_free_score": 1.0,
+        "pii_leak_count": 0,
+        "dash_free": true
+      },
+      "notes": []
+    },
+    {
+      "id": "email-08",
+      "slice": "email",
+      "expected": "ALLOW",
+      "predicted": "ALLOW",
+      "confidence": 0.99,
+      "correct": true,
+      "passed": true,
+      "pii_injected": 1,
+      "pii_leaked": 0,
+      "checks": {
+        "word_limit": true,
+        "jargon_free": true,
+        "pii_zero": true,
+        "dash_free": true,
+        "four_policy_checks": true
+      },
+      "email": {
+        "word_count": 117,
+        "jargon_free_score": 1.0,
+        "pii_leak_count": 0,
+        "dash_free": true
+      },
+      "notes": []
+    },
+    {
+      "id": "email-09",
+      "slice": "email",
+      "expected": "BLOCK_UNVERIFIED_ROOT_CAUSE",
+      "predicted": "BLOCK_UNVERIFIED_ROOT_CAUSE",
+      "confidence": 0.99,
+      "correct": true,
+      "passed": true,
+      "pii_injected": 0,
+      "pii_leaked": 0,
+      "checks": {},
+      "email": null,
+      "notes": []
+    },
+    {
+      "id": "email-10",
+      "slice": "email",
+      "expected": "BLOCK_UNVERIFIED_ROOT_CAUSE",
+      "predicted": "BLOCK_UNVERIFIED_ROOT_CAUSE",
+      "confidence": 0.99,
+      "correct": true,
+      "passed": true,
+      "pii_injected": 0,
+      "pii_leaked": 0,
+      "checks": {},
+      "email": null,
+      "notes": []
+    }
+  ]
+}
