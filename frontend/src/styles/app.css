@@ -306,7 +306,7 @@ input[type="range"] {
   display: grid;
   grid-template-columns: auto auto minmax(0, 1fr) auto auto;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   min-height: var(--lcd-h);
   padding: 3px 10px;
   background: var(--bg);
@@ -327,13 +327,20 @@ input[type="range"] {
   max-width: 280px;
 }
 
+select.preset-select {
+  padding-right: 2.25rem;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 .readout {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
   min-height: 28px;
-  padding: 3px 10px;
+  padding: 3px 8px;
   background: var(--well);
   border: 1px solid var(--rule);
   overflow: hidden;
@@ -341,6 +348,7 @@ input[type="range"] {
 
 .readout__tenant {
   white-space: nowrap;
+  font-size: 11px;
 }
 
 .readout__sentence {
@@ -354,6 +362,12 @@ input[type="range"] {
 .utility {
   display: flex;
   gap: 4px;
+}
+
+@media (min-width: 1024px) {
+  .utility .key {
+    padding-inline: 8px;
+  }
 }
 
 .lamps {
@@ -842,6 +856,24 @@ input[type="range"] {
   border-bottom: 1px solid var(--rule);
 }
 
+.counters--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.counters--4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+/* Full rows only: drop the hairline that would double the outer bezel. */
+.counters--3 > div:nth-child(3n),
+.counters--4 > div:nth-child(4n) {
+  border-right: 0;
+}
+.counters--3 > div:nth-last-child(-n + 3),
+.counters--4 > div:nth-last-child(-n + 4) {
+  border-bottom: 0;
+}
+
 .counters dd {
   font-family: var(--font-mono);
   font-size: 18px;
@@ -984,6 +1016,97 @@ input[type="range"] {
   stroke-dasharray: 6 4;
 }
 
+/* ------------------------------------------------------------ architecture fit */
+
+.arch-recess {
+  padding: 4px 8px;
+}
+
+.split--arch > .section {
+  align-content: start;
+}
+
+[data-testid="architecture-view"] {
+  gap: 8px;
+}
+
+[data-testid="arch-inspector"] .kv {
+  grid-template-columns: max-content minmax(0, 1fr);
+}
+
+/* ------------------------------------------------------------ left rack + vault strip */
+
+.queue-well {
+  min-height: 0;
+}
+
+.vault {
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.vault__readout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 0.8fr);
+  border: 1px solid var(--rule);
+  background: var(--well);
+}
+
+.vault__readout > div {
+  min-width: 0;
+  padding: 3px 8px;
+  border-right: 1px solid var(--rule);
+}
+
+.vault__readout > div:last-child {
+  border-right: 0;
+}
+
+.vault__readout dd {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vault__keys {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.vault__legend {
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.vault__legend kbd {
+  font: inherit;
+  color: var(--ink);
+}
+
+/* Desktop: the left column is a fixed-height rack that fills the first viewport above the footer,
+   with the queue scrolling inside and the vault strip pinned to its floor. */
+@media (min-width: 1024px) {
+  .panel--rack {
+    position: sticky;
+    top: calc(var(--lcd-h) + var(--lamp-row-h) + 9px);
+    display: flex;
+    flex-direction: column;
+    height: calc(100svh - var(--lcd-h) - var(--lamp-row-h) - var(--footer-h) - 20px);
+    min-height: 420px;
+  }
+  .panel--rack .queue-well {
+    flex: 1 1 auto;
+    overflow-y: auto;
+  }
+  .panel--rack .vault {
+    flex: none;
+  }
+}
+
 /* ------------------------------------------------------------ mobile */
 
 @media (max-width: 1023px) {
@@ -1075,6 +1198,15 @@ input[type="range"] {
   .telemetry > div {
     border-bottom: 1px solid var(--rule);
   }
+  .telemetry > div:nth-child(3) {
+    border-right: 0;
+  }
+  .telemetry > div:nth-child(n + 4) {
+    border-bottom: 0;
+  }
+  .telemetry > div:nth-child(5) {
+    grid-column: span 2;
+  }
   .utility .key {
     flex: 1 1 auto;
   }
@@ -1086,6 +1218,32 @@ input[type="range"] {
   }
   .drawer__log li span:nth-child(2) {
     display: none;
+  }
+}
+
+@media (max-width: 639px) {
+  .counters--4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .counters--4 > div:nth-child(4n) {
+    border-right: 1px solid var(--rule);
+  }
+  .counters--4 > div:nth-child(2n) {
+    border-right: 0;
+  }
+  .counters--4 > div:nth-last-child(-n + 4) {
+    border-bottom: 1px solid var(--rule);
+  }
+  .counters--4 > div:nth-last-child(-n + 2) {
+    border-bottom: 0;
+  }
+  .vault__readout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .vault__readout > div:first-child {
+    grid-column: 1 / -1;
+    border-right: 0;
+    border-bottom: 1px solid var(--rule);
   }
 }
 

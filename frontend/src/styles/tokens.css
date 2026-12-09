@@ -43,6 +43,7 @@
   --lamp-row-h: 24px;
   --row-h: 28px;
   --detent-h: 28px;
+  --footer-h: 36px;
 }
 
 :root[data-theme="dark"] {

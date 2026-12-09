@@ -89,8 +89,8 @@ const at = (hhmmss: string) => `2026-12-07T${hhmmss}Z`;
 export const PROFILE_SEEDS: ProfileSeed[] = [
   {
     id: "ethena-compliance-saas",
-    label: "Ethena · Compliance Training SaaS",
-    short_label: "Ethena",
+    label: "Compliance Training SaaS · Okta",
+    short_label: "Compliance Training",
     archetype: "Compliance Training SaaS",
     primary_workflow: "Expired Okta X.509 SAML cert · Workday SCIM 409 · failing assignment webhook",
     tenant: {
@@ -246,8 +246,8 @@ export const PROFILE_SEEDS: ProfileSeed[] = [
   },
   {
     id: "helpscout-solutions-mcp",
-    label: "Help Scout · Support SaaS & MCP",
-    short_label: "Help Scout",
+    label: "Support SaaS & MCP · Workspace",
+    short_label: "Support SaaS",
     archetype: "Customer Support SaaS & MCP",
     primary_workflow: "Webhook HMAC mismatch · MCP inbox OAuth scope error · POC discovery trace",
     tenant: {
@@ -403,8 +403,8 @@ export const PROFILE_SEEDS: ProfileSeed[] = [
   },
   {
     id: "doppler-secrets-onboarding",
-    label: "Doppler · Secrets Management SaaS",
-    short_label: "Doppler",
+    label: "Secrets Management SaaS · Entra",
+    short_label: "Secrets Management",
     archetype: "Secrets Management SaaS",
     primary_workflow: "Entra ID ACS URL drift · SCIM deprovisioning orphan · webhook 429 backoff",
     tenant: {
@@ -553,8 +553,8 @@ export const PROFILE_SEEDS: ProfileSeed[] = [
   },
   {
     id: "lms-hris-onboarding",
-    label: "OpenSesame · B2B Learning Platform",
-    short_label: "OpenSesame",
+    label: "B2B Learning Platform · OneLogin",
+    short_label: "B2B Learning",
     archetype: "B2B Learning Platform",
     primary_workflow: "Missing manager ID in HRIS roster · SAML clock skew > 300s · delayed LMS completion webhook",
     tenant: {

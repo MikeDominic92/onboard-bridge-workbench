@@ -1,7 +1,7 @@
-import { useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useRef, type ChangeEvent, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { Dialog } from "@base-ui/react/dialog";
 import { LAMP_IDS, type LampId, type LampState, type ToastTone } from "../state";
-import { BENCH_MODES, SPLIT_MAX, SPLIT_MIN, type BenchMode } from "../lib/storage";
+import { BENCH_MODES, SEED, SPLIT_MAX, SPLIT_MIN, type BenchMode } from "../lib/storage";
 import type { AlertEvent, AlertKind, EvalScorecard, TenantSummary } from "../lib/types";
 import { CLAIMS } from "../lib/claims";
 import { clearTrace, useTrace } from "../lib/trace";
@@ -59,11 +59,12 @@ export function LeftBench(p: {
   onFilter: (f: ChannelFilter) => void;
   onSelect: (e: AlertEvent) => void;
   onToggleResolved: (id: string) => void;
+  vault: VaultStripProps;
 }) {
   const open = p.events.filter((e) => e.severity === "block" && !p.resolved.includes(e.id)).length;
   const rows = p.events.filter((e) => p.filter === "all" || e.kind === p.filter);
   return (
-    <aside className="panel" aria-label="Event queue" data-testid="left-bench">
+    <aside className="panel panel--rack" aria-label="Event queue" data-testid="left-bench">
       <dl className="telemetry" data-testid="telemetry">
         <div>
           <dt className="label">health score</dt>
@@ -103,72 +104,131 @@ export function LeftBench(p: {
           ))}
         </div>
       </div>
-      <table className="queue" data-testid="event-queue">
-        <caption className="sr-only">Events for {p.tenant.name}; select a row to load and diagnose its payload</caption>
-        <colgroup>
-          <col style={{ width: 26 }} />
-          <col style={{ width: 58 }} />
-          <col />
-          <col style={{ width: 70 }} />
-        </colgroup>
-        <thead>
-          <tr>
-            <th scope="col">
-              <span className="sr-only">State</span>
-            </th>
-            <th scope="col" className="label">
-              time
-            </th>
-            <th scope="col" className="label">
-              event
-            </th>
-            <th scope="col">
-              <span className="sr-only">Resolution</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((e) => {
-            const resolved = p.resolved.includes(e.id);
-            const lamp: LampState = resolved ? "off" : e.severity === "block" ? "fault" : e.severity === "warn" ? "wait" : "live";
-            return (
-              <tr key={e.id} className="qrow" data-selected={p.selectedId === e.id} data-resolved={resolved} data-testid={`queue-row-${e.id}`}>
-                <td>
-                  <Lamp state={lamp} label={resolved ? "resolved" : e.severity === "block" ? "blocking" : e.severity === "warn" ? "warning" : "healthy"} />
-                </td>
-                <td className="mono muted">{e.detected_at.slice(11, 16)}</td>
-                <td>
-                  <button
-                    type="button"
-                    className="qbtn qtitle"
-                    aria-current={p.selectedId === e.id ? "true" : undefined}
-                    onClick={() => p.onSelect(e)}
-                    title={`${e.kind.toUpperCase()} · ${e.fault_code} · ${e.detail}`}
-                    data-testid={`queue-select-${e.id}`}
-                  >
-                    <span className="mono muted">{e.kind === "webhook" ? "hook" : e.kind} </span>
-                    {e.title}
-                  </button>
-                </td>
-                <td>
-                  <button
-                    type="button"
-                    className="key key--quiet resolve"
-                    aria-pressed={resolved}
-                    aria-label={`${resolved ? "Reopen" : "Resolve"} ${e.title}`}
-                    data-testid={`resolve-${e.id}`}
-                    onClick={() => p.onToggleResolved(e.id)}
-                  >
-                    {resolved ? "reopen" : "resolve"}
-                  </button>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-      {rows.length === 0 ? <p className="body muted" style={{ padding: 8 }}>No events on this channel.</p> : null}
+      <div className="queue-well">
+        <table className="queue" data-testid="event-queue">
+          <caption className="sr-only">Events for {p.tenant.name}; select a row to load and diagnose its payload</caption>
+          <colgroup>
+            <col style={{ width: 26 }} />
+            <col style={{ width: 58 }} />
+            <col />
+            <col style={{ width: 70 }} />
+          </colgroup>
+          <thead>
+            <tr>
+              <th scope="col">
+                <span className="sr-only">State</span>
+              </th>
+              <th scope="col" className="label">
+                time
+              </th>
+              <th scope="col" className="label">
+                event
+              </th>
+              <th scope="col">
+                <span className="sr-only">Resolution</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((e) => {
+              const resolved = p.resolved.includes(e.id);
+              const lamp: LampState = resolved ? "off" : e.severity === "block" ? "fault" : e.severity === "warn" ? "wait" : "live";
+              return (
+                <tr key={e.id} className="qrow" data-selected={p.selectedId === e.id} data-resolved={resolved} data-testid={`queue-row-${e.id}`}>
+                  <td>
+                    <Lamp state={lamp} label={resolved ? "resolved" : e.severity === "block" ? "blocking" : e.severity === "warn" ? "warning" : "healthy"} />
+                  </td>
+                  <td className="mono muted">{e.detected_at.slice(11, 16)}</td>
+                  <td>
+                    <button
+                      type="button"
+                      className="qbtn qtitle"
+                      aria-current={p.selectedId === e.id ? "true" : undefined}
+                      onClick={() => p.onSelect(e)}
+                      title={`${e.kind.toUpperCase()} · ${e.fault_code} · ${e.detail}`}
+                      data-testid={`queue-select-${e.id}`}
+                    >
+                      <span className="mono muted">{e.kind === "webhook" ? "hook" : e.kind} </span>
+                      {e.title}
+                    </button>
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      className="key key--quiet resolve"
+                      aria-pressed={resolved}
+                      aria-label={`${resolved ? "Reopen" : "Resolve"} ${e.title}`}
+                      data-testid={`resolve-${e.id}`}
+                      onClick={() => p.onToggleResolved(e.id)}
+                    >
+                      {resolved ? "reopen" : "resolve"}
+                    </button>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        {rows.length === 0 ? <p className="body muted" style={{ padding: 8 }}>No events on this channel.</p> : null}
+      </div>
+      <VaultStrip {...p.vault} />
     </aside>
+  );
+}
+
+/* ------------------------------------------------------------ vault strip */
+
+export interface VaultStripProps {
+  verified: number | null;
+  total: number | null;
+  degraded: boolean;
+  resetting: boolean;
+  onExport: () => void;
+  onImport: (file: File) => void;
+  onReset: () => void;
+}
+
+/** Machined floor of the left rack: local persistence readout plus three square utility keys. */
+function VaultStrip(v: VaultStripProps) {
+  const fileRef = useRef<HTMLInputElement>(null);
+  const onFile = (e: ChangeEvent<HTMLInputElement>) => {
+    const f = e.currentTarget.files?.[0];
+    e.currentTarget.value = "";
+    if (f) v.onImport(f);
+  };
+  const chain = v.verified === null || v.total === null ? "checking" : `${v.verified}/${v.total}`;
+  return (
+    <section className="vault" aria-label="Local vault and persistence" data-testid="vault-strip">
+      <dl className="vault__readout mono">
+        <div>
+          <dt className="label">state</dt>
+          <dd data-testid="vault-storage">{v.degraded ? "in-memory only" : "localStorage + IndexedDB"}</dd>
+        </div>
+        <div>
+          <dt className="label">receipts verified</dt>
+          <dd data-testid="vault-receipts">{chain}</dd>
+        </div>
+        <div>
+          <dt className="label">seed</dt>
+          <dd>{SEED}</dd>
+        </div>
+      </dl>
+      <div className="vault__keys">
+        <button type="button" className="key key--quiet" onClick={v.onExport} data-testid="vault-export">
+          export json
+        </button>
+        <button type="button" className="key key--quiet" onClick={() => fileRef.current?.click()} data-testid="vault-import">
+          import json
+        </button>
+        <input ref={fileRef} type="file" accept="application/json,.json" hidden data-testid="vault-import-file" onChange={onFile} />
+        <button type="button" className="key key--quiet" onClick={v.onReset} disabled={v.resetting} data-testid="vault-reset">
+          reset seed
+        </button>
+      </div>
+      <p className="vault__legend mono muted">
+        <kbd>ctrl+enter</kbd> inspect · <kbd>~</kbd> trace
+      </p>
+    </section>
   );
 }
 

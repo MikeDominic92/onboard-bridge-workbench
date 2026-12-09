@@ -82,7 +82,7 @@ const V_BOXES: Record<StageId, Box> = {
 };
 
 export const VIEWBOX: Record<Layout, { w: number; h: number }> = {
-  horizontal: { w: 1120, h: 420 },
+  horizontal: { w: 1120, h: 406 },
   vertical: { w: 360, h: 686 },
 };
 
@@ -320,7 +320,7 @@ export function PipelineSvg({
       })}
 
       {layout === "horizontal" ? (
-        <g aria-hidden="true" transform="translate(6 404)">
+        <g aria-hidden="true" transform="translate(6 394)">
           <line x1={0} x2={26} y1={0} y2={0} style={{ stroke: colors.accentText, strokeWidth: 2, strokeDasharray: "6 8" }} />
           <text x={34} y={4} style={{ fill: colors.ink2, fontFamily: colors.fontSans, fontSize: 11.5 }}>
             Active preset path

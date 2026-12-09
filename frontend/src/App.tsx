@@ -386,6 +386,15 @@ export function App() {
             onFilter={setFilter}
             onSelect={select}
             onToggleResolved={toggleResolved}
+            vault={{
+              verified: receipts ? receipts.verified : null,
+              total: receipts ? receipts.total : null,
+              degraded,
+              resetting,
+              onExport: () => void exportState(),
+              onImport: (f) => void importState(f),
+              onReset: () => void resetDemo(),
+            }}
           />
           <Divider split={ps.split} onSplit={(n) => update({ split: n })} />
           <section className="panel" id="bench-right" tabIndex={-1} aria-label="Instrument bench" data-testid="right-bench" data-mode={m}>

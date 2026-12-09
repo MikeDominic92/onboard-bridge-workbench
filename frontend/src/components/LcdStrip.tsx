@@ -45,7 +45,7 @@ export function LcdStrip(p: LcdProps) {
       </label>
       <select
         id="profile-switcher"
-        className="select preset"
+        className="select preset preset-select"
         data-testid="profile-switcher"
         value={p.profileId}
         onChange={(e) => p.onProfile(e.target.value as ProfileId)}
@@ -125,10 +125,11 @@ export function LcdStrip(p: LcdProps) {
           className="key"
           onClick={p.onTheme}
           data-testid="theme-toggle"
-          aria-pressed={p.theme === "dark"}
-          title={p.theme === "dark" ? "Night mode on" : "Day mode on"}
+          data-theme-state={p.theme}
+          aria-label={p.theme === "dark" ? "night theme on, switch to day" : "day theme on, switch to night"}
+          title={p.theme === "dark" ? "Night mode on · switch to day" : "Day mode on · switch to night"}
         >
-          day / night
+          {p.theme === "dark" ? "night" : "day"}
         </button>
       </div>
     </header>
