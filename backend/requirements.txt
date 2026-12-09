@@ -1,0 +1,10 @@
+# OnboardBridge API runtime (pinned for reproducible demo builds)
+fastapi==0.166.0
+uvicorn[standard]==0.56.0
+SQLAlchemy==2.1.10
+psycopg2-binary==2.9.13
+pydantic==2.14.4
+python-multipart==0.0.34
+# Test and CI tooling
+httpx==0.29.0
+pytest==9.2.0

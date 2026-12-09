@@ -1,0 +1,35 @@
+{
+  "id": "lms-hris-onboarding",
+  "short": "lms",
+  "name": "B2B Learning Platform",
+  "archetype": "B2B Learning Platform with HRIS roster sync",
+  "tagline": "Get every learner assigned on time: fix roster gaps, clock skew, and completion callbacks.",
+  "primary_idp": "OneLogin",
+  "hris_source": "HRIS CSV and API export",
+  "tenant_id": "tn-meridian",
+  "tenant_name": "Meridian Learning Alliance",
+  "domain": "meridian-learning.invalid",
+  "product_label": "your learning portal",
+  "contact_name": "Harper Northcott",
+  "scenario": [
+    "HRIS roster sync rows missing manager ID",
+    "SAML clock skew greater than 300 seconds on the login server",
+    "Delayed LMS completion webhook times out with HTTP 504"
+  ],
+  "recommended_focus": {
+    "saml_trace_id": "saml-lms-01",
+    "scim_run_id": "scim-lms-01",
+    "webhook_event_id": "wh-lms-01"
+  },
+  "kpis": {
+    "open_blockers": 3,
+    "saml_health_pct": 93.2,
+    "scim_sync_rate_pct": 87.9,
+    "webhook_delivery_pct": 90.6
+  },
+  "roi_highlights": [
+    "Manager gaps listed per learner before reminders go out",
+    "Clock skew measured to the second with a clear IT fix",
+    "Completion callbacks replayed safely with a 20-line repro"
+  ]
+}
