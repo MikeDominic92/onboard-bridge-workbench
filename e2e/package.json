@@ -1,0 +1,14 @@
+{
+  "name": "onboard-bridge-e2e",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Playwright end-to-end, multi-viewport a11y, and screenshot capture suite for the OnboardBridge workbench.",
+  "type": "module",
+  "scripts": {
+    "test": "playwright test -c playwright.config.ts"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "@types/node": "24.10.1"
+  }
+}
