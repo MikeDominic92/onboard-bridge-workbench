@@ -34,6 +34,11 @@ export class ReceiptLedger {
     this.receipts = [];
   }
 
+  /** Restore a persisted chain (already ordered by sequence); verify() re-checks every link. */
+  load(receipts: Receipt[]): void {
+    this.receipts = [...receipts].sort((a, b) => a.sequence - b.sequence);
+  }
+
   async append(entry: { profile: string; action_type: string; actor: string; subject_ref: string; payload: unknown }): Promise<Receipt> {
     const sequence = this.receipts.length;
     const prev = this.receipts[sequence - 1];

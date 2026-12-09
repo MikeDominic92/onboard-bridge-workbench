@@ -3,18 +3,18 @@
 // through a ref, so a panel never has to re-register when its inputs change.
 
 import { useEffect, useRef } from "react";
-import type { ViewId } from "./types";
+import type { BenchMode } from "./storage";
 
-const runners = new Map<ViewId, () => void>();
+const runners = new Map<BenchMode, () => void>();
 
-export function runActiveDiagnostic(view: ViewId): boolean {
+export function runActiveDiagnostic(view: BenchMode): boolean {
   const run = runners.get(view);
   if (!run) return false;
   run();
   return true;
 }
 
-export function useRunShortcut(view: ViewId, enabled: boolean, run: () => void): void {
+export function useRunShortcut(view: BenchMode, enabled: boolean, run: () => void): void {
   const latest = useRef(run);
   latest.current = run;
   useEffect(() => {

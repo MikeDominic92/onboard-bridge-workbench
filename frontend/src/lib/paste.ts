@@ -1,10 +1,25 @@
 // Paste-your-own diagnostics. Everything here runs in the browser: nothing pasted is uploaded.
-//   SAML: raw XML, base64 SAMLResponse (POST binding), URL-encoded form bodies, and deflated
-//         HTTP-Redirect payloads are decoded, then inspected with the same white-box engine.
-//   SCIM: RFC 7644 Error responses (409 uniqueness, 400/422 invalidValue, ...), RFC 7643 User
-//         resources, PatchOp bodies, ListResponses, and HRIS roster snapshots are diagnosed.
+//   SAML: raw XML, base64 SAMLResponse (HTTP-POST binding), URL-encoded form bodies, and raw
+//         DEFLATE HTTP-Redirect payloads (fflate inflateSync) are decoded, then inspected with the
+//         same white-box engine plus SAMLStorm / XSW security smell detectors.
+//   SCIM: RFC 7644 Error responses (all 10 scimType values), RFC 7643 User resources, PatchOp
+//         bodies, ListResponses, and HRIS roster snapshots are diagnosed.
 
-import { DEMO_NOW, SamlParseError, buildSamlXml, inspectSaml, type SamlFixtureSpec } from "./saml";
+import { deflateSync, inflateSync } from "fflate";
+import {
+  DEMO_NOW,
+  NAMEID_UNSPECIFIED,
+  NS_ASSERTION,
+  SamlParseError,
+  buildSamlXml,
+  inspectSaml,
+  parseSamlXml,
+  scanSamlSecurity,
+  structuralChecks,
+  type SamlFixtureSpec,
+  type SamlSecurityFinding,
+  type SamlStructuralCheck,
+} from "./saml";
 import { reconcileScim } from "./scim";
 import { redactPii } from "./redact";
 import { sha256Hex } from "./crypto";
@@ -25,16 +40,17 @@ export interface SamlPasteResult extends SamlInspectResult {
   attributes: SamlAttribute[];
   extra: Record<string, string>;
   input_sha256: string;
+  security: SamlSecurityFinding[];
+  structural: SamlStructuralCheck[];
+  /** Verdict after security findings and structural checks are folded in. */
+  verdict: { status: Status; code: string; headline: string };
+  embedded_cert_b64: string | null;
 }
 
-const NS_A = "urn:oasis:names:tc:SAML:2.0:assertion";
-const NS_P = "urn:oasis:names:tc:SAML:2.0:protocol";
-
-async function inflateRaw(bytes: Uint8Array): Promise<string | null> {
-  if (typeof DecompressionStream === "undefined") return null;
+/** Raw DEFLATE (RFC 1951) as used by the SAML HTTP-Redirect binding. Synchronous via fflate. */
+export function inflateRaw(bytes: Uint8Array): string | null {
   try {
-    const stream = new Blob([bytes as BlobPart]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
-    return await new Response(stream).text();
+    return new TextDecoder("utf-8", { fatal: false }).decode(inflateSync(bytes));
   } catch {
     return null;
   }
@@ -54,8 +70,8 @@ function b64Bytes(s: string): Uint8Array | null {
 }
 
 /** Accepts raw XML, base64, `SAMLResponse=...` form bodies, or deflated redirect payloads. */
-export async function decodeSamlInput(raw: string): Promise<{ xml: string; encoding: SamlEncoding }> {
-  let text = raw.trim().replace(/^﻿/, "");
+export function decodeSamlInput(raw: string): { xml: string; encoding: SamlEncoding } {
+  let text = raw.trim().replace(/^\uFEFF/, "");
   if (!text) throw new SamlParseError("Paste a SAMLResponse first: raw XML, base64, or a SAMLResponse= form body.");
   if (text.startsWith("<")) return { xml: text, encoding: "xml" };
   let encoding: SamlEncoding = "base64";
@@ -75,47 +91,55 @@ export async function decodeSamlInput(raw: string): Promise<{ xml: string; encod
   if (!bytes) throw new SamlParseError("Input is neither XML nor valid base64. Copy the full SAMLResponse value from the browser network tab.");
   const utf8 = new TextDecoder("utf-8", { fatal: false }).decode(bytes).trim();
   if (utf8.startsWith("<")) return { xml: utf8, encoding };
-  const inflated = await inflateRaw(bytes);
+  const inflated = inflateRaw(bytes);
   if (inflated?.trim().startsWith("<")) return { xml: inflated.trim(), encoding: "deflate+base64" };
   throw new SamlParseError("Decoded base64 does not contain XML. If this came from a redirect URL, paste the whole query string.");
 }
 
-export function extractSamlAttributes(xml: string): SamlAttribute[] {
-  const doc = new DOMParser().parseFromString(xml, "application/xml");
-  return [...doc.getElementsByTagNameNS(NS_A, "Attribute")].map((el) => ({
+export function extractSamlAttributes(doc: Document): SamlAttribute[] {
+  return Array.from(doc.getElementsByTagNameNS(NS_ASSERTION, "Attribute")).map((el) => ({
     name: el.getAttribute("FriendlyName") || el.getAttribute("Name") || "(unnamed)",
-    values: [...el.getElementsByTagNameNS(NS_A, "AttributeValue")].map((v) => redactPii(v.textContent?.trim() ?? "").text),
+    values: Array.from(el.getElementsByTagNameNS(NS_ASSERTION, "AttributeValue")).map((v) => redactPii(v.textContent?.trim() ?? "").text),
   }));
 }
 
-function samlExtras(xml: string): Record<string, string> {
-  const doc = new DOMParser().parseFromString(xml, "application/xml");
+const NS_P = "urn:oasis:names:tc:SAML:2.0:protocol";
+
+function samlExtras(doc: Document): Record<string, string> {
   const one = (ns: string, local: string) => doc.getElementsByTagNameNS(ns, local)[0] ?? null;
   const out: Record<string, string> = {};
   const status = one(NS_P, "StatusCode")?.getAttribute("Value");
   if (status) out["Status"] = status.split(":").pop() ?? status;
-  const audience = one(NS_A, "Audience")?.textContent?.trim();
-  if (audience) out["Audience"] = audience;
-  const cond = one(NS_A, "Conditions");
-  if (cond) out["Valid window"] = `${cond.getAttribute("NotBefore") ?? "?"} to ${cond.getAttribute("NotOnOrAfter") ?? "?"}`;
   const irt = doc.documentElement?.getAttribute("InResponseTo");
   out["InResponseTo"] = irt ? irt : "(IdP initiated)";
   return out;
 }
 
-export async function inspectPastedSaml(
-  raw: string,
-  opts: { expectedEntityId: string; expectedAcsUrl: string; evaluateAt: string },
-): Promise<SamlPasteResult> {
-  const { xml, encoding } = await decodeSamlInput(raw);
-  const doc = new DOMParser().parseFromString(xml, "application/xml");
-  if (doc.getElementsByTagName("parsererror").length === 0) {
-    const hasAssertion = doc.getElementsByTagNameNS(NS_A, "Assertion").length > 0;
-    if (!hasAssertion && doc.getElementsByTagNameNS(NS_A, "EncryptedAssertion").length > 0) {
-      throw new SamlParseError(
-        "The assertion is encrypted (EncryptedAssertion). Paste the decrypted assertion from the SP debug log, or disable assertion encryption on a test app.",
-      );
-    }
+const FAULT_HEADLINE: Record<string, string> = {
+  SAML_OK: "Assertion is structurally healthy.",
+  CERT_EXPIRED: "The IdP signing certificate has expired; every sign-in is rejected.",
+  SIGNATURE_INVALID: "The signature is not bound to the assertion with rsa-sha256.",
+  ENTITY_ID_MISMATCH: "The IdP Issuer does not match the configured Entity ID.",
+  ACS_URL_DRIFT: "The IdP posts to a different ACS URL than the SP expects.",
+  CLOCK_SKEW_EXCEEDED: "IdP and SP clocks disagree by more than 300 seconds.",
+  NAMEID_MISSING: "The assertion carries no NameID, so the user cannot be matched.",
+};
+
+export interface SamlInspectOptions {
+  expectedEntityId: string;
+  expectedAcsUrl: string;
+  expectedAudience: string;
+  evaluateAt: string;
+}
+
+export async function inspectPastedSaml(raw: string, opts: SamlInspectOptions): Promise<SamlPasteResult> {
+  const { xml, encoding } = decodeSamlInput(raw);
+  const doc = parseSamlXml(xml);
+  const hasAssertion = doc.getElementsByTagNameNS(NS_ASSERTION, "Assertion").length > 0;
+  if (!hasAssertion && doc.getElementsByTagNameNS(NS_ASSERTION, "EncryptedAssertion").length > 0) {
+    throw new SamlParseError(
+      "The assertion is encrypted (EncryptedAssertion). Paste the decrypted assertion from the SP debug log, or disable assertion encryption on a test app.",
+    );
   }
   const digest = await sha256Hex(xml);
   const result = inspectSaml(
@@ -128,20 +152,45 @@ export async function inspectPastedSaml(
     },
     `EV-LOCAL-${digest.slice(0, 8).toUpperCase()}`,
   );
-  return { ...result, encoding, xml, attributes: extractSamlAttributes(xml), extra: samlExtras(xml), input_sha256: digest };
+  const security = scanSamlSecurity(doc);
+  const structural = structuralChecks(doc, { expectedAudience: opts.expectedAudience.trim(), evaluateAt: opts.evaluateAt });
+  const sec = security[0];
+  const nameIdFormat = structural.find((c) => c.key === "nameid_format" && c.status === "block" && result.fault_code !== "NAMEID_MISSING");
+  const structBlock = structural.find((c) => c.status === "block" && c.key !== "nameid_format");
+  let verdict: SamlPasteResult["verdict"];
+  if (sec) verdict = { status: "block", code: sec.code, headline: `${sec.cve ? `${sec.cve}: ` : ""}${sec.title}. Reject before any signature check.` };
+  else if (result.fault_code !== "SAML_OK") verdict = { status: "block", code: result.fault_code, headline: FAULT_HEADLINE[result.fault_code] ?? result.fault_code };
+  else if (nameIdFormat) verdict = { status: "block", code: "NAMEID_FORMAT_UNSPECIFIED", headline: "NameID format is unspecified; the SP expects emailAddress." };
+  else if (structBlock) verdict = { status: "block", code: `${structBlock.key.toUpperCase()}_INVALID`, headline: structBlock.detail };
+  else if (result.status === "warn" || structural.some((c) => c.status === "warn")) verdict = { status: "warn", code: "SAML_WARN", headline: "Assertion passes, with items to schedule." };
+  else verdict = { status: "pass", code: "SAML_OK", headline: FAULT_HEADLINE["SAML_OK"] as string };
+  const certEl = doc.getElementsByTagNameNS("http://www.w3.org/2000/09/xmldsig#", "X509Certificate")[0];
+  return {
+    ...result,
+    encoding,
+    xml,
+    attributes: extractSamlAttributes(doc),
+    extra: samlExtras(doc),
+    input_sha256: digest,
+    security,
+    structural,
+    verdict,
+    embedded_cert_b64: certEl?.textContent?.replace(/\s+/g, "") || null,
+  };
 }
 
 /* Quick broken payloads: deterministic, synthetic (.invalid), generated by the same fixture builder. */
 
 const SNIP_ISSUER = "https://idp.acme-pilot.invalid/saml2/metadata";
 const SNIP_ACS = "https://app.onboardbridge.invalid/sso/saml/acs/acme-pilot";
+const SNIP_AUDIENCE = "https://app.onboardbridge.invalid/sso/saml/metadata";
 
 function snippetSpec(over: Partial<SamlFixtureSpec>): SamlFixtureSpec {
   return {
     seed: 20261207,
     issuer: SNIP_ISSUER,
     acsUrl: SNIP_ACS,
-    audience: "https://app.onboardbridge.invalid/sso/saml/metadata",
+    audience: SNIP_AUDIENCE,
     nameId: "jordan.rivera@acme-pilot.invalid",
     department: "People Operations",
     org: "Acme Pilot",
@@ -158,28 +207,63 @@ export interface SamlSnippet {
   label: string;
   expectedEntityId: string;
   expectedAcsUrl: string;
+  expectedAudience: string;
   evaluateAt: string;
   build: () => string;
 }
 
-const toB64 = (s: string) => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
+export const toB64 = (s: string): string => {
+  const bytes = new TextEncoder().encode(s);
+  let bin = "";
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin);
+};
+
+function bytesB64(bytes: Uint8Array): string {
+  let bin = "";
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin);
+}
+
+/** SAMLStorm shape: comments split the NameID and the DigestValue text nodes. */
+function samlStorm(xml: string): string {
+  return xml
+    .replace(/(<saml:NameID[^>]*>)([^<@]+)@([^<]+)(<\/saml:NameID>)/, "$1admin@acme-pilot.invalid<!-- SAMLStorm -->.attacker.invalid$4")
+    .replace(/(<ds:DigestValue>)([^<]{8})/, "$1$2<!---->");
+}
+
+/** XSW shape: an unsigned, attacker-authored Assertion is wrapped in front of the signed one. */
+function xswWrap(xml: string): string {
+  const evil = `<saml:Assertion ID="_evil-wrapped-0001" Version="2.0" IssueInstant="2026-12-07T15:00:04Z">
+    <saml:Issuer>${SNIP_ISSUER}</saml:Issuer>
+    <saml:Subject><saml:NameID Format="urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress">admin@acme-pilot.invalid</saml:NameID></saml:Subject>
+  </saml:Assertion>
+  `;
+  return xml.replace(/(<saml:Assertion )/, `${evil}$1`);
+}
 
 export const SAML_SNIPPETS: SamlSnippet[] = [
   {
     id: "cert-expired",
-    label: "Expired signing cert",
+    label: "Expired Cert",
     build: () => buildSamlXml(snippetSpec({ seed: 31, certNotBefore: "2024-11-30T00:00:00Z", certNotAfter: "2026-11-30T00:00:00Z" })),
   },
+  { id: "samlstorm", label: "SAMLStorm Comment (CVE-2025-29775)", build: () => samlStorm(buildSamlXml(snippetSpec({ seed: 37 }))) },
+  { id: "xsw", label: "XSW Wrapping (CVE-2025-25292)", build: () => xswWrap(buildSamlXml(snippetSpec({ seed: 38 }))) },
+  { id: "nameid-unspecified", label: "NameID Unspecified", build: () => buildSamlXml(snippetSpec({ seed: 39, nameIdFormat: NAMEID_UNSPECIFIED })) },
   {
     id: "acs-drift",
-    label: "ACS URL drift",
+    label: "ACS Drift",
     build: () => buildSamlXml(snippetSpec({ seed: 32, acsUrl: "https://staging.onboardbridge.invalid/sso/saml/acs/acme-pilot" })),
   },
-  { id: "clock-skew", label: "Clock skew +7 min", build: () => buildSamlXml(snippetSpec({ seed: 33, issueOffsetS: 421 })) },
-  { id: "nameid-missing", label: "Missing NameID", build: () => buildSamlXml(snippetSpec({ seed: 34, nameId: null })) },
-  { id: "sha1", label: "SHA-1 signature", build: () => buildSamlXml(snippetSpec({ seed: 35, sha1Signature: true })) },
-  { id: "base64", label: "Base64 SAMLResponse", build: () => toB64(buildSamlXml(snippetSpec({ seed: 36 }))) },
-].map((s) => ({ ...s, expectedEntityId: SNIP_ISSUER, expectedAcsUrl: SNIP_ACS, evaluateAt: DEMO_NOW }));
+  { id: "clock-skew", label: "Clock Skew +7m", build: () => buildSamlXml(snippetSpec({ seed: 33, issueOffsetS: 421 })) },
+  { id: "base64", label: "Base64 POST", build: () => toB64(buildSamlXml(snippetSpec({ seed: 36 }))) },
+  {
+    id: "redirect-deflate",
+    label: "HTTP-Redirect Deflate",
+    build: () => `SAMLResponse=${encodeURIComponent(bytesB64(deflateSync(new TextEncoder().encode(buildSamlXml(snippetSpec({ seed: 40 }))))))}&RelayState=%2Fhome`,
+  },
+].map((s) => ({ ...s, expectedEntityId: SNIP_ISSUER, expectedAcsUrl: SNIP_ACS, expectedAudience: SNIP_AUDIENCE, evaluateAt: DEMO_NOW }));
 
 /* ================================================================ SCIM */
 
@@ -333,9 +417,10 @@ function checkUser(u: Obj, id: () => string, label = "User", isResponse = false)
     const v = typeof e["value"] === "string" ? (e["value"] as string) : "";
     if (!v.includes("@")) add("block", "Malformed email", `emails.value = ${JSON.stringify(v)}`, "Email value has no @ and fails SP validation.", "Fix the source email in the HRIS.");
   }
-  const primary = (primaries[0] ?? emails[0])?.["value"];
-  if (userName && typeof primary === "string" && primary.includes("@") && userName.includes("@") && userName.toLowerCase() !== primary.toLowerCase())
-    add("warn", "userName differs from primary email", label, `userName ${redactPii(userName).text} and primary email ${redactPii(primary).text} disagree; SPs that match on email will create a duplicate.`, "Align userName with the primary work email, or match on externalId.");
+  // Strict SPs (for example a secrets manager's SCIM endpoint) require userName === emails[0].value.
+  const first = emails[0]?.["value"];
+  if (userName && typeof first === "string" && first.includes("@") && userName.toLowerCase() !== first.toLowerCase())
+    add("warn", "userName differs from emails[0].value", label, `userName ${redactPii(userName).text} and emails[0].value ${redactPii(first).text} disagree. SPs that enforce userName === emails[0].value reject the POST; SPs that match on email create a duplicate.`, "Map userName and emails[0].value to the same work email in the IdP attribute mapping.");
   const ent = u[SCHEMA.enterprise];
   if (isObj(ent)) {
     if (schemas.length && !schemas.includes(SCHEMA.enterprise))
@@ -370,7 +455,7 @@ function checkPatch(p: Obj, id: () => string): ScimFinding[] {
     if (!["add", "remove", "replace"].includes(op.toLowerCase()))
       add("block", `Unknown op "${op}"`, subj, "op must be add, remove, or replace.", "Use one of the three RFC 7644 operations.", "invalidSyntax");
     else if (op !== op.toLowerCase())
-      add("warn", `Capitalized op "${op}"`, subj, "Some IdPs send capitalized ops; strict SPs reject anything but lowercase.", `Normalize op to "${op.toLowerCase()}" in a request transform.`, null);
+      add("warn", `Capitalized op "${op}"`, subj, "Some IdPs send capitalized ops; strict SPs reject anything but lowercase.", `Normalize op to "${op.toLowerCase()}" with an IdP request rule.`, null);
     if (op.toLowerCase() === "remove" && !path)
       add("block", "remove without path", subj, "RFC 7644 section 3.5.2.2: a remove with no path fails with 400 noTarget.", "Add a path such as members[value eq \"<id>\"].", "noTarget");
     if (path && (path.split("[").length !== path.split("]").length))
@@ -380,7 +465,7 @@ function checkPatch(p: Obj, id: () => string): ScimFinding[] {
     const v = raw["value"];
     const activeStr = (path.toLowerCase() === "active" && typeof v === "string") || (isObj(v) && typeof v["active"] === "string");
     if (activeStr)
-      add("block", "active sent as a string", subj, `active = ${JSON.stringify(path.toLowerCase() === "active" ? v : (v as Obj)["active"])}; string booleans are rejected with 400 invalidValue.`, "Send active as JSON true / false (a known IdP quirk; add a value transform).", "invalidValue");
+      add("block", "active sent as a string", subj, `active = ${JSON.stringify(path.toLowerCase() === "active" ? v : (v as Obj)["active"])}; string booleans are rejected with 400 invalidValue.`, "Send active as JSON true / false (a known IdP quirk; add a value mapping rule).", "invalidValue");
   });
   return out;
 }
@@ -492,8 +577,19 @@ const j = (o: unknown) => JSON.stringify(o, null, 2);
 
 export const SCIM_SNIPPETS: ScimSnippet[] = [
   {
+    id: "doppler-username",
+    label: "userName ≠ emails[0]",
+    json: j({
+      schemas: [SCHEMA.user],
+      externalId: "DOP-7781",
+      userName: "sam.ortiz",
+      active: true,
+      emails: [{ value: "sam.ortiz@northwind-labs.invalid", type: "work", primary: true }],
+    }),
+  },
+  {
     id: "409",
-    label: "409 uniqueness",
+    label: "Workday rehire 409",
     json: j({ schemas: [SCHEMA.error], status: "409", scimType: "uniqueness", detail: "User with externalId 'W-20431' already exists (userName jordan.rivera@acme-pilot.invalid)." }),
   },
   {
@@ -533,3 +629,22 @@ export const SCIM_SNIPPETS: ScimSnippet[] = [
     }),
   },
 ];
+
+/** RFC 7644 section 3.12, Table 9: every scimType value, as a 1-click Error response. */
+export const SCIM_TYPES: Array<{ scimType: string; status: number; detail: string }> = [
+  { scimType: "invalidFilter", status: 400, detail: "Filter 'userName eq jordan' has an unquoted string literal." },
+  { scimType: "tooMany", status: 400, detail: "Filter 'active eq true' matched 18210 resources; the maximum is 1000." },
+  { scimType: "uniqueness", status: 409, detail: "User with externalId 'WD-100206' already exists (Workday rehire of userName drew.holloway@larkspur-health.invalid)." },
+  { scimType: "mutability", status: 400, detail: "Attribute 'id' is readOnly and cannot be modified." },
+  { scimType: "invalidSyntax", status: 400, detail: "Request body schemas array is missing the enterprise extension URN." },
+  { scimType: "invalidPath", status: 400, detail: "Path 'emails[type eq \"work\".value' has unbalanced brackets." },
+  { scimType: "noTarget", status: 400, detail: "PATCH remove with path 'members[value eq \"u-404\"]' matched no member." },
+  { scimType: "invalidValue", status: 400, detail: "Attribute 'active' must be a boolean; received the string 'True'." },
+  { scimType: "invalidVers", status: 412, detail: "If-Match ETag W/\"3\" is stale; the current version is W/\"5\"." },
+  { scimType: "sensitive", status: 403, detail: "Filter on 'password' must not be sent in the URL query string." },
+];
+
+export function scimTypeSnippet(scimType: string): string {
+  const t = SCIM_TYPES.find((x) => x.scimType === scimType) ?? (SCIM_TYPES[0] as (typeof SCIM_TYPES)[number]);
+  return j({ schemas: [SCHEMA.error], status: String(t.status), scimType: t.scimType, detail: t.detail });
+}

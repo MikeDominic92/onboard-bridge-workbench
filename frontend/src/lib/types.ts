@@ -9,9 +9,6 @@ export const PROFILE_IDS = [
 ] as const;
 export type ProfileId = (typeof PROFILE_IDS)[number];
 
-export const VIEW_IDS = ["queue", "inspector", "webhooks", "comms", "architecture"] as const;
-export type ViewId = (typeof VIEW_IDS)[number];
-
 export type Theme = "light" | "dark";
 export type Status = "pass" | "warn" | "block";
 export type ApiMode = "live" | "standalone";

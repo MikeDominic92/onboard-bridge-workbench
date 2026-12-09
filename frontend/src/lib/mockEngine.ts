@@ -18,6 +18,8 @@ import {
   type ProfileSeed,
 } from "./fixtures";
 import { ReceiptLedger } from "./ledger";
+import { vaultDrafts, vaultPutDraft, vaultPutReceipts, vaultReceipts, vaultReplace, wipeVault, type StoredDraft } from "./storage";
+import { trace } from "./trace";
 import { PRESET_KPIS, roiCards } from "./roi";
 import { countPiiLeaks } from "./redact";
 import { buildSamlXml, DEMO_NOW, inspectSaml, SamlParseError } from "./saml";
@@ -34,6 +36,7 @@ import {
   type HealthResponse,
   type Profile,
   type ProfileId,
+  type Receipt,
   type ReceiptVerifyResult,
   type ResetResult,
   type SamlInspectRequest,
@@ -118,11 +121,6 @@ async function materializeProfile(p: ProfileSeed): Promise<Profile> {
   };
 }
 
-interface StoredDraft {
-  profile: ProfileId;
-  result: CommsDraftResult;
-}
-
 export class MockEngine {
   private ledger = new ReceiptLedger();
   private seeded: Promise<void> | null = null;
@@ -131,13 +129,23 @@ export class MockEngine {
   private drafts = new Map<string, StoredDraft>();
 
   private ensureSeeded(): Promise<void> {
-    if (!this.seeded) this.seeded = this.seedLedger();
+    if (!this.seeded) this.seeded = this.seedLedger(true);
     return this.seeded;
   }
 
-  private async seedLedger(): Promise<void> {
+  /** Restore the chain and drafts from the IndexedDB vault, or write the deterministic genesis seed. */
+  private async seedLedger(fromVault: boolean): Promise<void> {
     this.ledger.clear();
     this.drafts.clear();
+    if (fromVault) {
+      const stored = await vaultReceipts();
+      if (stored.length > 0) {
+        this.ledger.load(stored);
+        for (const d of await vaultDrafts()) this.drafts.set(d.draft_id, d);
+        trace("store", `idb vault restored receipts=${stored.length} drafts=${this.drafts.size}`);
+        return;
+      }
+    }
     await this.ledger.append({
       profile: "system",
       action_type: "LEDGER_GENESIS",
@@ -156,6 +164,25 @@ export class MockEngine {
         });
       }
     }
+    await vaultPutReceipts(this.ledger.list());
+    trace("receipt", `ledger seeded genesis + ${this.ledger.list().length - 1} receipts seed=${SEED}`, String(SEED));
+  }
+
+  /** Issued drafts (pending and decided), restored across reloads from the vault. */
+  async listDrafts(): Promise<StoredDraft[]> {
+    await this.ensureSeeded();
+    return [...this.drafts.values()];
+  }
+
+  /** Re-read the vault after an Import State roundtrip. */
+  async rehydrate(): Promise<void> {
+    this.seeded = this.seedLedger(true);
+    await this.seeded;
+  }
+
+  async importVault(receipts: Receipt[], drafts: StoredDraft[]): Promise<void> {
+    await vaultReplace(receipts, drafts);
+    await this.rehydrate();
   }
 
   async health(): Promise<HealthResponse> {
@@ -168,7 +195,9 @@ export class MockEngine {
   }
 
   async reset(profile: ProfileId): Promise<ResetResult> {
-    this.seeded = this.seedLedger();
+    await this.seeded?.catch(() => undefined);
+    await wipeVault();
+    this.seeded = this.seedLedger(false);
     await this.seeded;
     return { status: "reset", profile, receipts: this.ledger.list().length };
   }
@@ -253,7 +282,11 @@ export class MockEngine {
     );
     if (!built) throw new ApiPolicyError(422, "UNKNOWN_FAULT_CODE", `No template for ${req.fault_code}.`);
     const result: CommsDraftResult = { draft_id: `DR-${TAGS[seed.id]}-${suffix}`, ...built };
-    this.drafts.set(result.draft_id, { profile: seed.id, result });
+    await this.ensureSeeded();
+    const prior = this.drafts.get(result.draft_id);
+    const stored: StoredDraft = prior ?? { draft_id: result.draft_id, profile: seed.id, result, decision: null, receipt_hash: null };
+    this.drafts.set(result.draft_id, stored);
+    if (!prior) await vaultPutDraft(stored);
     return result;
   }
 
@@ -288,6 +321,11 @@ export class MockEngine {
         ticket_id: stored.result.escalation.ticket_id,
       },
     });
+    trace("receipt", `receipt #${receipt.sequence} ${receipt.action_type} prev=${receipt.prev_hash.slice(0, 12)} hash=${receipt.receipt_hash.slice(0, 12)}`, receipt.payload_sha256);
+    await vaultPutReceipts([receipt]);
+    const decided: StoredDraft = { ...stored, decision: req.decision === "approve" ? "approved" : "rejected", receipt_hash: receipt.receipt_hash };
+    this.drafts.set(req.draft_id, decided);
+    await vaultPutDraft(decided);
     return { status: req.decision === "approve" ? "approved" : "rejected", receipt };
   }
 

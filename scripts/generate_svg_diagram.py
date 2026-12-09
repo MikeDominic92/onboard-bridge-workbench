@@ -4,7 +4,8 @@
     python scripts/generate_svg_diagram.py [--out docs/architecture.svg]
 
 100% offline: no external fonts, scripts, or images. Palette follows the
-Slate-Indigo Editorial Technical Instrument tokens (tokens.json, light mode).
+Braun matte aluminum faceplate tokens (tokens.json, light mode): 0px corners,
+1px bezels, one signal-orange accent.
 Text boxes are estimated and checked for overlap and containment at build time,
 so a layout regression fails loudly instead of shipping overlapping labels.
 Output is deterministic for a given evals/results/latest.json.
@@ -25,24 +26,24 @@ W, H = 1440, 900
 
 # Palette (tokens.json light mode; hex values for the four anchors are fixed by DESIGN contract).
 C = {
-    "canvas": "#F7F6F3",  # surface.canvas
-    "card": "#FFFFFF",  # surface.card
-    "inset": "#EDF0F5",  # surface.inset
-    "ink": "#1A1D26",  # ink.primary
-    "ink2": "#454C56",  # ink.secondary
-    "muted": "#596068",  # ink.muted
-    "hair": "#D2D6DC",  # border.subtle
-    "hair_strong": "#A7ADB5",  # border.strong
-    "accent": "#434EA8",  # accent.primary (Slate-Indigo)
-    "accent_soft": "#E6E8F6",  # accent.primarySoft
-    "pass_fg": "#005420",
-    "pass_bg": "#DCF4E1",
-    "warn_fg": "#7A4200",
-    "warn_bg": "#FFEECC",
-    "block_fg": "#9B1721",
-    "block_bg": "#FFE5E2",
+    "canvas": "#ECEAE2",  # bg: chassis
+    "card": "#F7F6F1",  # surface: matte reading surface
+    "inset": "#DFDDD3",  # well: recessed LCD
+    "ink": "#141412",  # ink
+    "ink2": "#2E2D29",  # ink, secondary weight
+    "muted": "#52514B",  # muted
+    "hair": "#C6C3B8",  # rule: row hairline
+    "hair_strong": "#1A1A18",  # border: instrument bezel
+    "accent": "#B83B14",  # accent: Braun signal orange
+    "accent_soft": "#DFDDD3",  # well under the active analyzer
+    "pass_fg": "#005A2E",
+    "pass_bg": "#DCECE2",
+    "warn_fg": "#6E4600",
+    "warn_bg": "#F4E9C4",
+    "block_fg": "#9E1810",
+    "block_bg": "#F5DDD9",
 }
-SANS = "Inter, system-ui, sans-serif"
+SANS = "Space Grotesk, Hanken Grotesk, system-ui, sans-serif"
 MONO = "JetBrains Mono, monospace"
 
 
@@ -66,13 +67,13 @@ class Canvas:
     def add(self, s: str) -> None:
         self.parts.append(s)
 
-    def rect(self, x: float, y: float, w: float, h: float, fill: str, stroke: str | None = None, rx: float = 8, sw: float = 1) -> None:
+    def rect(self, x: float, y: float, w: float, h: float, fill: str, stroke: str | None = None, rx: float = 0, sw: float = 1) -> None:
         st = f' stroke="{stroke}" stroke-width="{sw}"' if stroke else ""
         self.add(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{rx}" fill="{fill}"{st}/>')
 
     @staticmethod
     def measure(text: str, size: float, weight: int, mono: bool) -> float:
-        # Conservative: sized for wide fallback fonts when Inter is not installed.
+        # Conservative: sized for wide fallback fonts when the brand faces are not installed.
         if mono:
             return len(text) * size * 0.62
         factor = 0.66 if weight >= 600 else 0.6
@@ -123,12 +124,12 @@ class Canvas:
         for other in self.boxes:
             if frame.overlaps(other):
                 raise ValueError(f"pill {label!r} collides with {other.text!r}")
-        self.rect(x, y - 13, w, 20, bg, fg, rx=10, sw=1)
+        self.rect(x, y - 13, w, 20, bg, fg, rx=0, sw=1)
         self.text(x + w / 2, y + 1, label, size=size, weight=600, fill=fg, anchor="middle", spacing=0.6)
         self.boxes.append(frame)
 
     def arrow(self, d: str) -> None:
-        self.add(f'<path d="{d}" fill="none" stroke="{C["accent"]}" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>')
+        self.add(f'<path d="{d}" fill="none" stroke="{C["accent"]}" stroke-width="1.5" stroke-linejoin="miter" marker-end="url(#arrow)"/>')
 
     def render(self) -> str:
         return "\n".join(self.parts)
@@ -160,8 +161,8 @@ def load_eval_numbers() -> dict[str, str]:
 
 
 def node(cv: Canvas, x: float, y: float, w: float, h: float, title: str, lines: list[str], emphasis: bool = False) -> None:
-    cv.rect(x, y, w, h, C["card"], C["accent"] if emphasis else C["hair_strong"], rx=8, sw=1.5 if emphasis else 1)
-    cv.add(f'<rect x="{x}" y="{y + 12}" width="3" height="{h - 24}" rx="1.5" fill="{C["accent"]}"/>')
+    cv.rect(x, y, w, h, C["card"], C["accent"] if emphasis else C["hair_strong"], rx=0, sw=1.5 if emphasis else 1)
+    cv.add(f'<rect x="{x}" y="{y + 12}" width="3" height="{h - 24}" rx="0" fill="{C["accent"]}"/>')
     box = (x, y, w, h)
     cv.text(x + 18, y + 26, title, size=14, weight=600, within=box)
     for i, line in enumerate(lines):
@@ -195,22 +196,22 @@ def build_svg() -> str:
     cv.text(48, 70, "OnboardBridge", size=34, weight=700)
     cv.text(48, 100, "Integration workbench for Compliance, HRIS, SAML 2.0, SCIM and webhooks", size=17, weight=500, fill=C["ink2"])
     cv.text(48, 126, "Deterministic mock mode  ·  zero login  ·  zero paid API keys  ·  RFC 2606 synthetic data  ·  seed=20261207", size=13, fill=C["muted"])
-    cv.pill(1392, 64, "ARCHITECTURE AND PROOF", "pass")
+    cv.pill(1392, 64, "architecture and proof", "pass")
     cv.add(f'<line x1="48" y1="142" x2="1392" y2="142" stroke="{C["hair"]}" stroke-width="1"/>')
 
     # ---------------------------------------------------------------- pipeline card
     px, py, pw, ph = 48, 158, 1344, 384
-    cv.rect(px, py, pw, ph, C["card"], C["hair"], rx=12)
+    cv.rect(px, py, pw, ph, C["card"], C["hair"], rx=0)
     cols = [72, 417, 762, 1107]
     cw = 260
     stages = [
-        ("1  INGEST", "PII 0.00", "pass"),
-        ("2  DIAGNOSE", "19 FAULT CODES", "warn"),
-        ("3  EVIDENCE", "422 IF UNVERIFIED", "block"),
-        ("4  DRAFT AND SEAL", "HUMAN GATE", "warn"),
+        ("1  ingest", "pii 0.00", "pass"),
+        ("2  diagnose", "19 fault codes", "warn"),
+        ("3  evidence", "422 if unverified", "block"),
+        ("4  draft and seal", "human gate", "warn"),
     ]
     for (label, pill, kind), x in zip(stages, cols):
-        cv.text(x, py + 32, label, size=11.5, weight=700, fill=C["accent"], spacing=1.2)
+        cv.text(x, py + 32, label, size=11.5, weight=500, fill=C["accent"], spacing=0.7)
         cv.pill(x + cw, py + 28, pill, kind)
     ny = [py + 52, py + 150, py + 248]
     nh = 76
@@ -224,7 +225,7 @@ def build_svg() -> str:
     node(cv, cols[1], ny[2], cw, nh, "Webhook HMAC Replay", ["`sha256= HMAC, 400-504", "20-line urllib repro"])
 
     gy, gh = py + 112, 148
-    cv.rect(cols[2], gy, cw, gh, C["accent_soft"], C["accent"], rx=8, sw=1.5)
+    cv.rect(cols[2], gy, cw, gh, C["accent_soft"], C["accent"], rx=0, sw=1.5)
     gbox = (cols[2], gy, cw, gh)
     cv.text(cols[2] + 18, gy + 28, "Root-Cause Evidence", size=14, weight=600, within=gbox)
     cv.text(cols[2] + 18, gy + 52, "Verdict and confidence", size=12, fill=C["ink2"], within=gbox)
@@ -259,18 +260,18 @@ def build_svg() -> str:
 
     # ---------------------------------------------------------------- proof cards
     cards = [
-        (ev["passed"], "Golden Evals", "50 labeled cases, 4 slices", "pass", "PASS"),
-        (ev["pii"], "PII Leak", "rate across all outputs", "pass", "PASS"),
-        (ev["words"], "<=150w", "emails within limit", "pass", "PASS"),
-        (ev["wilson"], "Wilson 95% CI", f"accuracy, BSS {ev['bss']}", "pass", "PASS"),
-        ("SHA-256", "Chain", "tamper-evident receipts", "pass", "VERIFIED"),
+        (ev["passed"], "Golden Evals", "50 labeled cases, 4 slices", "pass", "pass"),
+        (ev["pii"], "PII Leak", "rate across all outputs", "pass", "pass"),
+        (ev["words"], "<=150w", "emails within limit", "pass", "pass"),
+        (ev["wilson"], "Wilson 95% CI", f"accuracy, BSS {ev['bss']}", "pass", "pass"),
+        ("SHA-256", "Chain", "tamper-evident receipts", "pass", "verified"),
     ]
     cy, chh, gap = 562, 118, 16
     cwid = (1344 - gap * 4) / 5
     for i, (value, label, sub, kind, pill) in enumerate(cards):
         x = 48 + i * (cwid + gap)
         box = (x, cy, cwid, chh)
-        cv.rect(x, cy, cwid, chh, C["card"], C["hair"], rx=10)
+        cv.rect(x, cy, cwid, chh, C["card"], C["hair"], rx=0)
         cv.pill(x + cwid - 14, cy + 26, pill, kind)
         mono = value.startswith("[")
         cv.text(x + 18, cy + 66, value, size=22 if mono else 30, weight=700, mono=mono, within=box)
@@ -279,9 +280,9 @@ def build_svg() -> str:
 
     # ---------------------------------------------------------------- proof anchor
     ay, ah = 700, 148
-    cv.rect(48, ay, 1344, ah, C["card"], C["hair"], rx=12)
-    cv.add(f'<rect x="48" y="{ay}" width="4" height="{ah}" rx="2" fill="{C["accent"]}"/>')
-    cv.text(72, ay + 32, "VERIFIED REAL-WORLD PROOF ANCHOR", size=11.5, weight=700, fill=C["accent"], spacing=1.2)
+    cv.rect(48, ay, 1344, ah, C["card"], C["hair"], rx=0)
+    cv.add(f'<rect x="48" y="{ay}" width="4" height="{ah}" rx="0" fill="{C["accent"]}"/>')
+    cv.text(72, ay + 32, "verified real-world proof anchor", size=11.5, weight=500, fill=C["accent"], spacing=0.7)
     cv.text(1368, ay + 32, "122 live B2B tickets | 5x throughput | 47% zero-edit | 3 reopened | 231 audit receipts | 1,170-run lab BSS 0.708", size=10.5, mono=True, fill=C["muted"], anchor="end")
     stats = [
         ("122", "live B2B tickets"),

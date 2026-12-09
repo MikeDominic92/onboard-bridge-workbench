@@ -7,6 +7,7 @@
 // ApiPolicyError, and transport errors or contract drift surface as ordinary errors.
 
 import { mockEngine } from "./mockEngine";
+import type { StoredDraft } from "./storage";
 import {
   fromApprove,
   fromDraft,
@@ -69,8 +70,15 @@ async function fetchJson(path: string, init: RequestInit = {}, timeoutMs = CALL_
   }
 }
 
-/** Probe /api/health once; any failure means we run as a standalone preview. */
+/** True for the static browser build (`VITE_APP_MODE=browser`): zero network egress by design. */
+export const BROWSER_BUILD = import.meta.env.VITE_APP_MODE === "browser";
+
+/**
+ * Browser build: standalone immediately, without a single fetch, so a static host never logs a
+ * 404/405 for /api/health. Otherwise probe /api/health once; any failure means standalone.
+ */
 export function detectMode(): Promise<ApiMode> {
+  if (BROWSER_BUILD) return Promise.resolve("standalone");
   if (!modePromise) {
     modePromise = (async () => {
       try {
@@ -165,6 +173,12 @@ export const api = {
     call("/api/comms/approve", post(toApproveRequest(req)), fromApprove, () => mockEngine.commsApprove(req)),
 
   evalsLatest: (): Promise<EvalScorecard> => call("/api/evals/latest", undefined, fromEvals, () => mockEngine.evalsLatest()),
+
+  /** Issued comms drafts with their decisions. Standalone: restored from the IndexedDB vault. */
+  async drafts(): Promise<StoredDraft[]> {
+    if ((await detectMode()) === "standalone") return mockEngine.listDrafts();
+    return [];
+  },
 
   receiptsVerify: (): Promise<ReceiptVerifyResult> =>
     call("/api/receipts/verify", undefined, fromVerify, () => mockEngine.receiptsVerify()),

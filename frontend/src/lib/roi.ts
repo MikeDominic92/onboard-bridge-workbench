@@ -1,9 +1,9 @@
-// 3-up ROI cards for the Health Queue. Each subtitle describes the impact behind its own metric,
-// so the SAML card talks about SAML, the SCIM card about SCIM/HRIS, the webhook card about replay.
-// Shared by the live adapter (KPIs from GET /api/events) and the standalone engine (same values
-// as profiles/*.json), so a static preview and the live FastAPI render identical cards.
+// Preset KPI highlights plus the interactive SE ROI calculator. The KPI cards are shared by the
+// live adapter (GET /api/events) and the standalone engine (same values as profiles/*.json), so
+// the static browser build and the live FastAPI stack render identical numbers.
 
 import type { ProfileId, RoiHighlight } from "./types";
+import type { RoiInputs } from "./storage";
 
 export type RoiKpis = Partial<Record<RoiKpiKey, number>>;
 type RoiKpiKey = "saml_health_pct" | "scim_sync_rate_pct" | "webhook_delivery_pct";
@@ -28,4 +28,51 @@ export function roiCards(kpis: Record<string, unknown>): RoiHighlight[] {
     value: `${(kpis[key] as number).toFixed(1)}%`,
     detail,
   }));
+}
+
+/* ---------------- SE ROI calculator ---------------- */
+
+
+export const ROI_LIMITS: Record<keyof RoiInputs, { min: number; max: number; step: number }> = {
+  tickets: { min: 0, max: 100_000, step: 50 },
+  deflection: { min: 0, max: 100, step: 1 },
+  costPerTicket: { min: 0, max: 500, step: 0.5 },
+  seHoursSaved: { min: 0, max: 400, step: 1 },
+  rollouts: { min: 0, max: 200, step: 1 },
+};
+
+/** Preset figures. Help Scout carries the support-deflection story, so its ticket volume leads. */
+export const ROI_DEFAULTS: Record<ProfileId, RoiInputs> = {
+  "ethena-compliance-saas": { tickets: 1200, deflection: 18, costPerTicket: 14, seHoursSaved: 16, rollouts: 24 },
+  "helpscout-solutions-mcp": { tickets: 4800, deflection: 32, costPerTicket: 11.5, seHoursSaved: 12, rollouts: 36 },
+  "doppler-secrets-onboarding": { tickets: 900, deflection: 22, costPerTicket: 19, seHoursSaved: 20, rollouts: 18 },
+  "lms-hris-onboarding": { tickets: 1500, deflection: 20, costPerTicket: 12, seHoursSaved: 14, rollouts: 30 },
+};
+
+/** Coerce any typed value (empty, negative, 1e309, NaN) into the field's finite range. */
+export function clampRoi(key: keyof RoiInputs, raw: number): number {
+  const { min, max } = ROI_LIMITS[key];
+  if (Number.isNaN(raw)) return min;
+  return Math.min(max, Math.max(min, raw));
+}
+
+export interface RoiResult {
+  ticketsDeflected: number;
+  monthlySavings: number;
+  annualSavings: number;
+  hoursReclaimed: number;
+}
+
+export function computeRoi(i: RoiInputs): RoiResult {
+  const tickets = clampRoi("tickets", i.tickets);
+  const deflection = clampRoi("deflection", i.deflection) / 100;
+  const cost = clampRoi("costPerTicket", i.costPerTicket);
+  const ticketsDeflected = Math.round(tickets * deflection);
+  const monthlySavings = Math.round(tickets * deflection * cost * 100) / 100;
+  return {
+    ticketsDeflected,
+    monthlySavings,
+    annualSavings: Math.round(monthlySavings * 12 * 100) / 100,
+    hoursReclaimed: clampRoi("seHoursSaved", i.seHoursSaved) * clampRoi("rollouts", i.rollouts),
+  };
 }

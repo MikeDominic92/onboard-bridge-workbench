@@ -1,281 +1,76 @@
-@layer tokens, base, materials, components, layouts, responsive, a11y;
+/* OnboardBridge design tokens: Swiss hardware instrument faceplate.
+   Light (default) is Braun matte aluminum; dark is anodized anthracite.
+   Source of truth: /tokens.json and /DESIGN.md. Every text pair is WCAG 2.2 AA (>= 4.5:1). */
 
-/*
- * OnboardBridge semantic tokens: porcelain-white enterprise console + royal indigo (hue 268).
- * Mirrors tokens.json (W3C DTCG). No raw hex anywhere in frontend/src; every color below is OKLCH.
- *
- * Round 3 material rule: glass is chrome, reading stays matte. Only the sticky header, floating
- * popovers, dialogs, the toast and the active segmented pill are frosted. Tables, payload wells,
- * forms and panels stay opaque and are lifted with a translucent ring + indigo-tinted shadow.
- */
-@layer tokens {
-  :root,
-  [data-theme="light"] {
-    color-scheme: light;
-    /* Surfaces: stark studio canvas, crisp elevated header and table bands, inset code wells. */
-    --surface-canvas: oklch(0.992 0.001 260);
-    --surface-card: oklch(0.999 0.0005 260);
-    --surface-band: oklch(0.974 0.003 260);
-    --surface-inset: oklch(0.966 0.004 262);
-    --surface-chrome: oklch(0.992 0.001 260);
-    /* Ink */
-    --ink-primary: oklch(0.175 0.015 265);
-    --ink-secondary: oklch(0.43 0.018 265);
-    --ink-muted: oklch(0.505 0.016 265);
-    --ink-on-accent: oklch(0.995 0.002 265);
-    /* Hairlines */
-    --border-subtle: oklch(0.875 0.008 260);
-    --border-strong: oklch(0.79 0.011 262);
-    --border-rim: oklch(1 0 0 / 0.9);
-    /* Royal indigo accent */
-    --accent-primary: oklch(0.435 0.155 268);
-    --accent-primary-hover: oklch(0.385 0.16 268);
-    --accent-primary-soft: oklch(0.95 0.025 268);
-    --accent-focus-ring: oklch(0.5 0.17 268);
-    /* Status */
-    --status-pass-fg: oklch(0.42 0.11 152);
-    --status-pass-bg: oklch(0.95 0.035 152);
-    --status-warn-fg: oklch(0.46 0.11 72);
-    --status-warn-bg: oklch(0.96 0.045 82);
-    --status-block-fg: oklch(0.47 0.165 25);
-    --status-block-bg: oklch(0.955 0.03 25);
-    --surface-popover: oklch(0.999 0.0005 260);
-    --surface-chrome-solid: oklch(0.992 0.001 260);
-    /* Elevation: 3-layer translucent ring + indigo-tinted ambient shadow + top specular (never muddy gray). */
-    --ring-subtle: oklch(0.32 0.04 265 / 0.14);
-    --shadow-tint-sm: oklch(0.3 0.06 268 / 0.08);
-    --shadow-tint-md: oklch(0.34 0.08 268 / 0.08);
-    --specular-top: oklch(1 0 0 / 0.9);
-    --elevation-raised:
-      0 0 0 1px var(--ring-subtle),
-      0 1px 2px -1px var(--shadow-tint-sm),
-      0 4px 14px -4px var(--shadow-tint-md),
-      inset 0 1px 0 var(--specular-top);
-    --shadow-card: var(--elevation-raised);
-    --shadow-chrome: 0 1px 0 var(--border-subtle);
-    --shadow-pop:
-      0 0 0 1px var(--ring-subtle),
-      0 2px 4px -2px oklch(0.3 0.06 268 / 0.1),
-      0 14px 32px -10px oklch(0.34 0.09 268 / 0.22);
-    /* Optical glass (chrome layer only). Tint alpha 0.84 to 0.86 keeps text >= 4.5:1 over any scroll. */
-    --glass-tint: oklch(0.993 0.002 265 / 0.84);
-    --glass-tint-float: oklch(0.997 0.001 265 / 0.86);
-    --glass-filter: blur(16px) saturate(175%);
-    --glass-rim-hi: oklch(1 0 0 / 0.85);
-    --glass-rim-lo: oklch(0.32 0.05 268 / 0.12);
-    --glass-rim-diag: oklch(1 0 0 / 0.95);
-    --glass-edge: oklch(0.32 0.05 268 / 0.16);
-    --glass-sheen: linear-gradient(180deg, oklch(1 0 0 / 0.24) 0%, transparent 55%);
-    --glass-shadow: 0 1px 0 oklch(0.32 0.05 268 / 0.04), 0 8px 22px -12px oklch(0.34 0.09 268 / 0.2);
-    --glass-pill: oklch(0.95 0.025 268 / 0.86);
-    /* Ambient luminance wash behind the frosted header: royal indigo hue 268 at 5% only. */
-    --ambient-wash: oklch(0.55 0.17 268 / 0.05);
-    /* Tactile press */
-    --btn-rim: oklch(1 0 0 / 0.24);
-    --btn-lift: oklch(1 0 0);
-    --press-shift: 1px;
-    /* Type: self-hosted via @fontsource (zero CDN). */
-    --font-sans: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, sans-serif;
-    --font-mono: "IBM Plex Mono", ui-monospace, monospace;
-    /* Crisp console geometry */
-    --radius-sm: 3px;
-    --radius-md: 5px;
-    --radius-lg: 6px;
-    --radius-pill: 9999px;
-    /* Motion */
-    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-    --dur-press: 90ms;
-    --dur-fast: 140ms;
-    --dur-base: 200ms;
-    /* Sizing */
-    --touch-min: 44px;
-    --control-h: 44px;
-    --header-h: 56px;
-  }
+:root,
+:root[data-theme="light"] {
+  color-scheme: light;
 
-  [data-theme="dark"] {
-    color-scheme: dark;
-    /* Obsidian lightness ladder in OKLCH: canvas, card +3%, popover +6%, band +8%. */
-    --surface-lift: oklch(1 0 265);
-    --surface-canvas: oklch(0.135 0.014 265);
-    --surface-card: color-mix(in oklch, var(--surface-canvas), var(--surface-lift) 3%);
-    --surface-popover: color-mix(in oklch, var(--surface-canvas), var(--surface-lift) 6%);
-    --surface-band: color-mix(in oklch, var(--surface-canvas), var(--surface-lift) 8%);
-    --surface-inset: oklch(0.112 0.013 265);
-    --surface-chrome: oklch(0.155 0.015 265);
-    --surface-chrome-solid: oklch(0.155 0.015 265);
-    --ink-primary: oklch(0.955 0.006 265);
-    --ink-secondary: oklch(0.79 0.014 265);
-    --ink-muted: oklch(0.7 0.014 265);
-    --ink-on-accent: oklch(0.995 0.002 265);
-    --border-subtle: oklch(0.285 0.016 265);
-    --border-strong: oklch(0.37 0.018 265);
-    --border-rim: oklch(1 0 0 / 0.06);
-    --accent-primary: oklch(0.5 0.16 268);
-    --accent-primary-hover: oklch(0.46 0.16 268);
-    --accent-primary-soft: oklch(0.27 0.06 268);
-    --accent-focus-ring: oklch(0.76 0.115 268);
-    --status-pass-fg: oklch(0.8 0.135 152);
-    --status-pass-bg: oklch(0.26 0.05 152);
-    --status-warn-fg: oklch(0.84 0.13 82);
-    --status-warn-bg: oklch(0.27 0.05 76);
-    --status-block-fg: oklch(0.79 0.14 24);
-    --status-block-bg: oklch(0.27 0.06 24);
-    /* Dark elevation: crisp 8% white ring + 1px specular top rim, never muddy drop shadows. */
-    --ring-subtle: oklch(1 0 0 / 0.08);
-    --shadow-tint-sm: oklch(0.05 0.02 265 / 0);
-    --shadow-tint-md: oklch(0.05 0.02 265 / 0);
-    --specular-top: oklch(1 0 0 / 0.08);
-    --elevation-raised:
-      0 0 0 1px var(--ring-subtle),
-      0 1px 2px -1px var(--shadow-tint-sm),
-      0 4px 14px -4px var(--shadow-tint-md),
-      inset 0 1px 0 var(--specular-top);
-    --shadow-card: var(--elevation-raised);
-    --shadow-chrome: 0 1px 0 var(--border-subtle);
-    --shadow-pop:
-      0 0 0 1px oklch(1 0 0 / 0.1),
-      0 2px 4px -2px oklch(0.05 0.02 265 / 0.5),
-      0 16px 36px -12px oklch(0.05 0.02 265 / 0.7);
-    --glass-tint: oklch(0.155 0.015 265 / 0.78);
-    --glass-tint-float: oklch(0.187 0.014 265 / 0.8);
-    --glass-rim-hi: oklch(1 0 0 / 0.1);
-    --glass-rim-lo: oklch(0.06 0.02 265 / 0.55);
-    --glass-rim-diag: oklch(1 0 0 / 0.22);
-    --glass-edge: oklch(1 0 0 / 0.09);
-    --glass-sheen: linear-gradient(180deg, oklch(1 0 0 / 0.06) 0%, transparent 55%);
-    --glass-shadow: 0 1px 0 oklch(0.05 0.02 265 / 0.4), 0 10px 26px -14px oklch(0.05 0.02 265 / 0.7);
-    --glass-pill: oklch(0.27 0.06 268 / 0.8);
-    --ambient-wash: oklch(0.62 0.17 268 / 0.06);
-    --btn-rim: oklch(1 0 0 / 0.18);
-  }
+  --bg: #eceae2; /* chassis */
+  --well: #dfddd3; /* recessed LCD and instrument well */
+  --surface: #f7f6f1; /* matte reading surface */
+  --ink: #141412; /* 15.31:1 on --bg */
+  --muted: #52514b; /* 6.61:1 on --bg */
+  --border: #1a1a18; /* 1px instrument bezel */
+  --rule: #c6c3b8; /* 1px row hairline */
+  --accent: #b83b14; /* Braun signal orange: the single commit key and the focus ring */
+  --accent-hover: #9c300e;
+  --on-accent: #ffffff;
+  --invert-bg: #141412; /* active detent */
+  --invert-ink: #eceae2;
 
-  /* Dense pointer console from 1024px: 34px controls. Phones and tablets keep the 44px floor. */
-  @media (min-width: 1024px) {
-    :root {
-      --control-h: 34px;
-    }
-  }
+  /* Hardware LED pigments: only inside 8px recessed lamps, never as text. */
+  --led-live: #006837;
+  --led-fault: #b81d13;
+  --led-wait: #d4a106;
+  --led-sync: #e85d1a;
+  --led-off: #2a2a28;
+
+  /* Accessible status text chips. */
+  --pass-ink: #005a2e;
+  --pass-bg: #dcece2;
+  --warn-ink: #6e4600;
+  --warn-bg: #f4e9c4;
+  --fault-ink: #9e1810;
+  --fault-bg: #f5ddd9;
+
+  --font-label: "Space Grotesk Variable", system-ui, sans-serif;
+  --font-body: "Hanken Grotesk Variable", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --lcd-h: 36px;
+  --lamp-row-h: 24px;
+  --row-h: 28px;
+  --detent-h: 28px;
 }
 
-@layer materials {
-  .surface-matte {
-    background-color: var(--surface-card);
-    box-shadow: var(--elevation-raised);
-  }
-  .surface-chrome {
-    background-color: var(--surface-chrome);
-    border-bottom: 1px solid var(--border-subtle);
-  }
+:root[data-theme="dark"] {
+  color-scheme: dark;
 
-  /*
-   * Optical glass. Chrome layer ONLY: header, popovers, dialogs, toast, active segmented pill.
-   * Sheen and the diagonal specular rim live on pseudo elements under the content (isolate + z -1),
-   * so text never sits under a gradient and the element's own background stays a flat tint.
-   */
-  .glass {
-    position: relative;
-    isolation: isolate;
-    background-color: var(--glass-tint);
-    -webkit-backdrop-filter: blur(16px) saturate(175%);
-    backdrop-filter: blur(16px) saturate(175%);
-    box-shadow:
-      inset 0 1px 0 var(--glass-rim-hi),
-      inset 0 -1px 0 var(--glass-rim-lo),
-      var(--glass-shadow);
-  }
-  .glass::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    border-radius: inherit;
-    background-image: var(--glass-sheen);
-    pointer-events: none;
-  }
-  /* Floating glass (popovers, dialogs, toast): denser tint + hue-tinted float shadow. */
-  .glass-float {
-    background-color: var(--glass-tint-float);
-    box-shadow:
-      inset 0 1px 0 var(--glass-rim-hi),
-      inset 0 -1px 0 var(--glass-rim-lo),
-      var(--shadow-pop);
-  }
-  /* 1px diagonal Fresnel rim, drawn as a masked gradient ring so only the edge catches light. */
-  .glass-rim::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    padding: 1px;
-    border-radius: inherit;
-    background-image: linear-gradient(
-      115deg,
-      transparent 4%,
-      var(--glass-rim-diag) 22%,
-      transparent 46%,
-      transparent 62%,
-      var(--glass-rim-diag) 84%,
-      transparent 98%
-    );
-    -webkit-mask:
-      linear-gradient(oklch(0 0 0) 0 0) content-box,
-      linear-gradient(oklch(0 0 0) 0 0);
-    -webkit-mask-composite: xor;
-    mask:
-      linear-gradient(oklch(0 0 0) 0 0) content-box exclude,
-      linear-gradient(oklch(0 0 0) 0 0);
-    pointer-events: none;
-  }
+  --bg: #141413;
+  --well: #1d1d1b;
+  --surface: #232320;
+  --ink: #eae8e1; /* 15.04:1 on --bg */
+  --muted: #a8a69e; /* 7.56:1 on --bg */
+  --border: #3b3b36;
+  --rule: #2e2e2a;
+  --accent: #ff7847;
+  --accent-hover: #ff9066;
+  --on-accent: #141413;
+  --invert-bg: #eae8e1;
+  --invert-ink: #141413;
 
-  /* Matte lifted surface: translucent ring + tinted ambient shadow + specular top edge. */
-  .surface-raised {
-    background-color: var(--surface-card);
-    box-shadow: var(--elevation-raised);
-  }
-  .tabular-nums {
-    font-variant-numeric: tabular-nums;
-  }
-}
+  --led-live: #1fa463;
+  --led-fault: #e5483d;
+  --led-wait: #e0b21c;
+  --led-sync: #ff7a3d;
+  --led-off: #2a2a28;
 
-@layer a11y {
-  :focus-visible {
-    outline: 2px solid var(--accent-focus-ring);
-    outline-offset: 2px;
-  }
-  /* Accessibility fallback: glass chrome turns into an opaque solid surface. */
-  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-    .glass,
-    .glass-float {
-      background-color: var(--surface-chrome-solid);
-      -webkit-backdrop-filter: none;
-      backdrop-filter: none;
-    }
-    .glass::after,
-    .glass-rim::before {
-      display: none;
-    }
-    .glass-pill,
-    .seg-btn[aria-pressed="true"] {
-      background-color: var(--accent-primary-soft);
-      -webkit-backdrop-filter: none;
-      backdrop-filter: none;
-    }
-  }
-  @media (prefers-contrast: more) {
-    .glass,
-    .glass-float {
-      border-color: var(--border-strong);
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
-      animation-duration: 0.01ms !important;
-      animation-iteration-count: 1 !important;
-      transition-duration: 0.01ms !important;
-      scroll-behavior: auto !important;
-    }
-  }
+  --pass-ink: #6ee7a8;
+  --pass-bg: #123322;
+  --warn-ink: #fcd34d;
+  --warn-bg: #362a0b;
+  --fault-ink: #fca5a5;
+  --fault-bg: #3b1616;
 }

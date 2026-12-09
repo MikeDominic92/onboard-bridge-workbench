@@ -45,8 +45,8 @@ services:
 
   web:
     build:
-      context: ./frontend
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: frontend/Dockerfile
     depends_on:
       api:
         condition: service_healthy

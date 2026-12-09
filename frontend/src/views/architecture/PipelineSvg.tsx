@@ -22,23 +22,25 @@ export interface DiagramColors {
 }
 
 export const CSS_COLORS: DiagramColors = {
-  canvas: "var(--surface-canvas)",
-  card: "var(--surface-card)",
-  inset: "var(--surface-inset)",
-  ink: "var(--ink-primary)",
-  ink2: "var(--ink-secondary)",
-  muted: "var(--ink-muted)",
-  line: "var(--border-subtle)",
-  lineStrong: "var(--border-strong)",
-  accent: "var(--accent-primary)",
-  accentSoft: "var(--accent-primary-soft)",
-  accentText: "var(--accent-text)",
-  onAccent: "var(--ink-on-accent)",
-  pass: "var(--status-pass-fg)",
-  passBg: "var(--status-pass-bg)",
-  fontSans: "var(--font-sans)",
+  canvas: "var(--bg)",
+  card: "var(--surface)",
+  inset: "var(--well)",
+  ink: "var(--ink)",
+  ink2: "var(--ink)",
+  muted: "var(--muted)",
+  line: "var(--rule)",
+  lineStrong: "var(--border)",
+  accent: "var(--accent)",
+  accentSoft: "var(--well)",
+  accentText: "var(--ink)",
+  onAccent: "var(--on-accent)",
+  pass: "var(--pass-ink)",
+  passBg: "var(--pass-bg)",
+  fontSans: "var(--font-body)",
   fontMono: "var(--font-mono)",
 };
+
+const LABEL_FONT = "var(--font-label)";
 
 export type Layout = "horizontal" | "vertical";
 
@@ -189,9 +191,9 @@ export function PipelineSvg({
                 x={c.x + c.w / 2}
                 y={22}
                 textAnchor="middle"
-                style={{ fill: colors.muted, fontFamily: colors.fontSans, fontSize: 11, fontWeight: 700, letterSpacing: "0.12em" }}
+                style={{ fill: colors.muted, fontFamily: LABEL_FONT, fontSize: 11, fontWeight: 500, letterSpacing: "0.06em" }}
               >
-                {c.label}
+                {c.label.toLowerCase()}
               </text>
               <line x1={c.x + 8} x2={c.x + c.w - 8} y1={32} y2={32} style={{ stroke: colors.line, strokeWidth: 1 }} />
             </g>
@@ -205,11 +207,11 @@ export function PipelineSvg({
             y={V_GROUP.y}
             width={V_GROUP.w}
             height={V_GROUP.h}
-            rx={12}
+            rx={0}
             style={{ fill: "none", stroke: colors.lineStrong, strokeWidth: 1, strokeDasharray: "4 4" }}
           />
-          <text x={22} y={V_GROUP.y + 18} style={{ fill: colors.muted, fontFamily: colors.fontSans, fontSize: 11, fontWeight: 700, letterSpacing: "0.1em" }}>
-            PARALLEL ANALYZERS → EVIDENCE BUNDLE
+          <text x={22} y={V_GROUP.y + 18} style={{ fill: colors.muted, fontFamily: LABEL_FONT, fontSize: 11, fontWeight: 500, letterSpacing: "0.06em" }}>
+            parallel analyzers → evidence bundle
           </text>
         </g>
       ) : null}
@@ -222,7 +224,7 @@ export function PipelineSvg({
           const incident = selected && (e.from === selected || e.to === selected);
           return (
             <g key={e.id} data-edge={e.id} data-active={active ? "true" : "false"}>
-              {active ? <path d={d} style={{ fill: "none", stroke: colors.accentSoft, strokeWidth: 6, strokeLinecap: "round" }} /> : null}
+              {active ? <path d={d} style={{ fill: "none", stroke: colors.accentSoft, strokeWidth: 6, strokeLinecap: "butt" }} /> : null}
               <path
                 d={d}
                 className={active && !standalone ? "arch-flow" : undefined}
@@ -232,7 +234,7 @@ export function PipelineSvg({
                   stroke: active ? colors.accentText : colors.lineStrong,
                   strokeWidth: incident ? 2.75 : active ? 2 : 1.5,
                   strokeDasharray: active ? "6 8" : undefined,
-                  strokeLinecap: "round",
+                  strokeLinecap: "butt",
                 }}
               />
             </g>
@@ -245,13 +247,11 @@ export function PipelineSvg({
         const isSel = selected === s.id;
         const onPath = activeNodes.has(s.id);
         const num = String(s.n).padStart(2, "0");
-        const label = `Stage ${s.n} of 8: ${s.title.filter(Boolean).join(" ")}. ${s.tag}.`;
         const nodeProps = interactive
           ? {
               role: "button",
               tabIndex: 0,
               "aria-pressed": isSel,
-              "aria-label": label,
               onClick: () => onSelect?.(s.id),
               onKeyDown: onKey(s.id),
               "data-testid": `arch-node-${s.id}`,
@@ -265,7 +265,7 @@ export function PipelineSvg({
               y={b.y - 4}
               width={b.w + 8}
               height={b.h + 8}
-              rx={14}
+              rx={0}
               style={{ fill: "none", stroke: "transparent", strokeWidth: 0 }}
             />
             <rect
@@ -274,7 +274,7 @@ export function PipelineSvg({
               y={b.y}
               width={b.w}
               height={b.h}
-              rx={10}
+              rx={0}
               style={{
                 fill: isSel ? colors.accentSoft : colors.card,
                 stroke: isSel ? colors.accentText : onPath ? colors.accentText : colors.lineStrong,
@@ -347,7 +347,7 @@ export function PipelineSvg({
       height={standalone ? vb.h : undefined}
       role={interactive ? "group" : "img"}
       aria-label={`OnboardBridge pipeline: ${STAGES.length} stages from profile switcher to SHA-256 ledger`}
-      className="block h-auto w-full"
+      className="arch-svg"
       data-testid={interactive ? `arch-svg-${layout}` : undefined}
     >
       {content}

@@ -677,11 +677,40 @@ def test_svg_generator_writes_offline_1440x900(tmp_path):
         assert banned not in lowered
     for needle in ("Golden Evals", "PII Leak", "&lt;=150w", "Wilson 95% CI", "SHA-256", "Chain", "122 live B2B tickets | 5x throughput | 47% zero-edit | 3 reopened | 231 audit receipts | 1,170-run lab BSS 0.708"):
         assert needle in svg, needle
-    for color in ("#F7F6F3", "#FFFFFF", "#1A1D26", "#434EA8"):
-        assert color in svg
-    assert "Inter, system-ui, sans-serif" in svg and "JetBrains Mono, monospace" in svg
+    # Braun matte aluminum faceplate palette, square corners, and the locked font stack.
+    for color in ("#ECEAE2", "#DFDDD3", "#F7F6F1", "#141412", "#B83B14"):
+        assert color in svg, color
+    assert "Space Grotesk, Hanken Grotesk, system-ui, sans-serif" in svg and "JetBrains Mono, monospace" in svg
+    assert "Inter" not in svg
+    for rect in root.iter("{http://www.w3.org/2000/svg}rect"):
+        assert rect.get("rx") in (None, "0"), rect.attrib
+    assert "#434EA8" not in svg  # retired indigo accent
     assert mod.build_svg() == svg  # deterministic
     assert mod.main(["--out", str(out), "--check"]) == 0
+
+
+def test_claims_parity():
+    """claims.json == evals/results/latest.json == README metrics block, byte for byte."""
+    mod = _load_module("claims_sync_test", ROOT / "scripts" / "sync_claims.py")
+    latest = json.loads((ROOT / "evals" / "results" / "latest.json").read_text())
+    claims_text = (ROOT / "claims.json").read_text()
+    claims = json.loads(claims_text)
+    assert claims_text == mod.claims_text(mod.build_claims(latest))
+    ev = claims["eval"]
+    assert ev["passed_cases"] == latest["passed_cases"] == 50
+    assert ev["total_cases"] == latest["total_cases"] == 50
+    assert ev["all_thresholds_met"] is latest["all_thresholds_met"] is True
+    for key in ("fault_accuracy", "email_word_limit_compliance", "jargon_free_score", "pii_leak_rate", "brier_skill_score"):
+        assert ev[key] == latest["metrics"][key], key
+    assert claims["golden_sha256"] == latest["golden_sha256"]
+    assert claims["seed"] == latest["seed"] == 20261207
+    readme = (ROOT / "README.md").read_text()
+    block = mod.readme_block(readme)
+    assert block is not None, "README is missing the metrics:start / metrics:end block"
+    assert block == mod.render_metrics_block(claims)
+    for key in ("eval_pass", "fault_accuracy", "pii_leak_rate"):
+        assert claims["display"][key] in block
+    assert mod.main(["--check"]) == 0
 
 
 def test_svg_generator_rejects_overlapping_text():

@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   backend:
-    name: Confidentiality, tests, eval gate, SVG
+    name: Confidentiality, seed, pytest + claims parity, 50/50 evals, SVG
     runs-on: ubuntu-latest
     env:
       APP_LLM_MODE: mock
@@ -36,53 +36,81 @@ jobs:
 
       - name: Confidentiality gate (files and commit messages)
         env:
-          # Optional private denylist (comma-separated) kept out of the repo.
           CONFIDENTIALITY_EXTRA_PATTERNS: ${{ secrets.CONFIDENTIALITY_EXTRA_PATTERNS }}
         run: python scripts/check_confidentiality.py --git-log
 
-      - name: Deterministic seed (run twice, compare digests)
+      - name: Seed determinism (run twice, compare digests)
         run: |
           python scripts/seed_synthetic.py --reset > /tmp/seed_a.json
           python scripts/seed_synthetic.py --reset > /tmp/seed_b.json
           diff /tmp/seed_a.json /tmp/seed_b.json
-          cat /tmp/seed_a.json
 
-      - name: Pytest
+      - name: Pytest (includes claims parity and SVG palette)
         run: pytest -q backend/tests
 
       - name: 50-case eval gate
         run: python evals/run_eval.py --out /tmp/eval_latest.json
 
-      - name: Architecture SVG generation check
-        run: |
-          python scripts/generate_svg_diagram.py --out /tmp/architecture.svg
-          if [ -f docs/architecture.svg ]; then
-            python scripts/generate_svg_diagram.py --out docs/architecture.svg --check
-          fi
+      - name: claims.json matches a fresh eval run and the README block
+        run: python scripts/sync_claims.py --check --latest /tmp/eval_latest.json
+
+      - name: Architecture SVG freshness
+        run: python scripts/generate_svg_diagram.py --check
 
   frontend:
-    name: Frontend build
+    name: Typecheck, browser build, zero sourcemaps, anti-slop, Playwright
     runs-on: ubuntu-latest
+    needs: backend
     steps:
       - uses: actions/checkout@v4
 
-      - name: Detect frontend package
-        id: detect
-        run: |
-          if [ -f frontend/package.json ]; then echo "present=true" >> "$GITHUB_OUTPUT"; else echo "present=false" >> "$GITHUB_OUTPUT"; fi
-
       - uses: actions/setup-node@v4
-        if: steps.detect.outputs.present == 'true'
         with:
-          node-version: "22"
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            e2e/package-lock.json
 
-      - name: Install dependencies
-        if: steps.detect.outputs.present == 'true'
-        working-directory: frontend
-        run: |
-          if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
 
-      - name: Build
-        if: steps.detect.outputs.present == 'true'
+      - name: Install frontend dependencies
         working-directory: frontend
+        run: npm ci --no-audit --no-fund
+
+      - name: Typecheck
+        working-directory: frontend
+        run: npm run typecheck
+
+      - name: Browser build (zero egress)
+        working-directory: frontend
+        env:
+          VITE_APP_MODE: browser
         run: npm run build
+
+      - name: Zero sourcemaps in dist
+        run: test -z "$(find frontend/dist -name '*.map')"
+
+      - name: Anti-slop copy and font gate (repo and dist)
+        run: python scripts/anti_slop_check.py
+
+      - name: Install Playwright
+        working-directory: e2e
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+
+      - name: Playwright against vite preview
+        run: |
+          (cd frontend && npx vite preview --host 127.0.0.1 --port 4173 --strictPort &)
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:4173/ > /dev/null && break; sleep 1; done
+          cd e2e && npx playwright test
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: e2e/playwright-report
+          retention-days: 7

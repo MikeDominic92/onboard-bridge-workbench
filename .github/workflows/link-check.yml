@@ -1,0 +1,28 @@
+name: Live demo link check
+
+# Daily logged-out probe of the deployed browser build. The URL lives in the repository variable
+# DEMO_URL (Settings, Variables), so no hosting domain is committed to the repo.
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    if: ${{ vars.DEMO_URL != '' }}
+    steps:
+      - name: Logged-out HTTP 200, no redirect, no noindex
+        env:
+          DEMO_URL: ${{ vars.DEMO_URL }}
+        run: |
+          set -euo pipefail
+          read -r code redirect < <(curl -sS -o /tmp/body.html -D /tmp/headers.txt -w '%{http_code} %{redirect_url}\n' "$DEMO_URL")
+          echo "status=$code redirect=${redirect:-none}"
+          test "$code" = "200"
+          test -z "${redirect:-}"
+          if grep -qi '^x-robots-tag:.*noindex' /tmp/headers.txt; then echo "noindex header present"; exit 1; fi
+          grep -q '<div id="root">' /tmp/body.html

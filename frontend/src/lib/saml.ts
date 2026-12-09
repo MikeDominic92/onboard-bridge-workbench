@@ -29,7 +29,12 @@ export interface SamlFixtureSpec {
   destinationOverride?: string;
   sha1Signature?: boolean;
   danglingReference?: boolean;
+  /** NameID@Format URN; defaults to emailAddress. */
+  nameIdFormat?: string;
 }
+
+export const NAMEID_EMAIL = "urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress";
+export const NAMEID_UNSPECIFIED = "urn:oasis:names:tc:SAML:1.1:nameid-format:unspecified";
 
 function wrap64(s: string): string {
   return s.replace(/(.{64})/g, "$1\n          ").trimEnd();
@@ -62,7 +67,7 @@ export function buildSamlXml(spec: SamlFixtureSpec): string {
   const nameIdXml =
     spec.nameId === null
       ? ""
-      : `\n      <saml:NameID Format="urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress">${spec.nameId}</saml:NameID>`;
+      : `\n      <saml:NameID Format="${spec.nameIdFormat ?? NAMEID_EMAIL}">${spec.nameId}</saml:NameID>`;
   return `<?xml version="1.0" encoding="UTF-8"?>
 <samlp:Response xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol" xmlns:saml="${NS_ASSERTION}"
     ID="${respId}" Version="2.0" IssueInstant="${iso(issue)}"
@@ -95,6 +100,9 @@ export function buildSamlXml(spec: SamlFixtureSpec): string {
     <saml:Conditions NotBefore="${iso(issue - 30_000)}" NotOnOrAfter="${iso(issue + 300_000)}">
       <saml:AudienceRestriction><saml:Audience>${spec.audience}</saml:Audience></saml:AudienceRestriction>
     </saml:Conditions>
+    <saml:AuthnStatement AuthnInstant="${iso(issue)}" SessionNotOnOrAfter="${iso(issue + 8 * 3600_000)}">
+      <saml:AuthnContext><saml:AuthnContextClassRef>urn:oasis:names:tc:SAML:2.0:ac:classes:PasswordProtectedTransport</saml:AuthnContextClassRef></saml:AuthnContext>
+    </saml:AuthnStatement>
     <saml:AttributeStatement>
       <saml:Attribute Name="department"><saml:AttributeValue>${spec.department}</saml:AttributeValue></saml:Attribute>
     </saml:AttributeStatement>
@@ -331,4 +339,209 @@ export function inspectSaml(req: SamlInspectRequest, evidenceId: string): SamlIn
     pii_redactions: redacted.count,
     redacted_xml: redacted.text,
   };
+}
+
+/* ---------------- Security smells (structural, pre-crypto) ---------------- */
+
+export const NS_PROTOCOL = "urn:oasis:names:tc:SAML:2.0:protocol";
+export { NS_ASSERTION, NS_DSIG };
+
+export type SamlSecurityCode = "SAMLSTORM_COMMENT_INJECTION" | "XSW_SIGNATURE_WRAPPING" | "DOCTYPE_DECLARED";
+
+export interface SamlSecurityFinding {
+  code: SamlSecurityCode;
+  cve: string | null;
+  title: string;
+  node: string;
+  detail: string;
+}
+
+/** Browser-agnostic well-formedness probe (Chromium and Firefox emit parsererror differently). */
+export function isParserError(doc: Document): boolean {
+  if (!doc.documentElement) return true;
+  if (doc.getElementsByTagName("parsererror").length > 0) return true;
+  if (doc.getElementsByTagNameNS("http://www.mozilla.org/newlayout/xml/parsererror.xml", "parsererror").length > 0) return true;
+  return doc.documentElement.localName === "parsererror";
+}
+
+export function parseSamlXml(xml: string): Document {
+  const doc = new DOMParser().parseFromString(xml, "application/xml");
+  if (isParserError(doc)) {
+    throw new SamlParseError("The pasted XML is not well-formed. Check for a truncated paste or unescaped characters.");
+  }
+  return doc;
+}
+
+function commentsInside(el: Element): string[] {
+  const doc = el.ownerDocument;
+  const walker = doc.createTreeWalker(el, NodeFilter.SHOW_COMMENT);
+  const out: string[] = [];
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) out.push(n.nodeValue ?? "");
+  return out;
+}
+
+/**
+ * SAMLStorm (CVE-2025-29775, CERT/CC VU#475445): an XML comment inside SignedInfo, DigestValue,
+ * or NameID makes some parsers read only the text before the comment while the digest covers
+ * the full canonical form. XSW (CVE-2025-25292): extra Assertion elements, more than one
+ * Reference in SignedInfo, or a Reference@URI that does not point at the signed parent.
+ */
+export function scanSamlSecurity(doc: Document): SamlSecurityFinding[] {
+  const out: SamlSecurityFinding[] = [];
+  const targets: Array<[string, string, string]> = [
+    [NS_DSIG, "SignedInfo", "ds:SignedInfo"],
+    [NS_DSIG, "DigestValue", "ds:DigestValue"],
+    [NS_ASSERTION, "NameID", "saml:NameID"],
+  ];
+  for (const [ns, local, label] of targets) {
+    for (const el of Array.from(doc.getElementsByTagNameNS(ns, local))) {
+      // A comment inside DigestValue also lives inside SignedInfo; report the innermost node only.
+      if (local === "SignedInfo" && Array.from(el.getElementsByTagNameNS(NS_DSIG, "DigestValue")).some((d) => commentsInside(d).length > 0)) continue;
+      const comments = commentsInside(el);
+      if (comments.length > 0) {
+        out.push({
+          code: "SAMLSTORM_COMMENT_INJECTION",
+          cve: "CVE-2025-29775",
+          title: `XML comment inside ${label}`,
+          node: label,
+          detail: `${comments.length} comment node(s) found inside ${label}. Parsers that read only the first text node would see a truncated value while the signature digest still validates (SAMLStorm, CERT/CC VU#475445).`,
+        });
+      }
+    }
+  }
+  const assertions = doc.getElementsByTagNameNS(NS_ASSERTION, "Assertion");
+  if (assertions.length > 1) {
+    out.push({
+      code: "XSW_SIGNATURE_WRAPPING",
+      cve: "CVE-2025-25292",
+      title: `${assertions.length} Assertion elements in one Response`,
+      node: "saml:Assertion",
+      detail: "A Response must carry exactly one Assertion. A second, unsigned Assertion is the classic XML Signature Wrapping shape: the signature validates one node while the SP consumes another.",
+    });
+  }
+  for (const signedInfo of Array.from(doc.getElementsByTagNameNS(NS_DSIG, "SignedInfo"))) {
+    const refs = Array.from(signedInfo.getElementsByTagNameNS(NS_DSIG, "Reference"));
+    if (refs.length > 1) {
+      out.push({
+        code: "XSW_SIGNATURE_WRAPPING",
+        cve: "CVE-2025-25292",
+        title: `${refs.length} Reference elements in one SignedInfo`,
+        node: "ds:Reference",
+        detail: "SignedInfo must reference exactly one element (the enclosing Assertion or Response). Multiple references let an attacker sign one subtree and smuggle another.",
+      });
+    }
+    const signature = signedInfo.parentElement;
+    const signedParent = signature?.parentElement ?? null;
+    const parentId = signedParent?.getAttribute("ID") ?? "";
+    for (const ref of refs.slice(0, 1)) {
+      const uri = ref.getAttribute("URI") ?? "";
+      if (uri !== `#${parentId}`) {
+        out.push({
+          code: "XSW_SIGNATURE_WRAPPING",
+          cve: "CVE-2025-25292",
+          title: "Reference@URI does not match the signed parent",
+          node: "ds:Reference",
+          detail: `Reference URI ${uri || "(empty)"} does not equal #${parentId || "(no ID)"} on the element that encloses the Signature, so the signed bytes and the consumed bytes can differ.`,
+        });
+      }
+    }
+  }
+  if (doc.doctype) {
+    out.push({
+      code: "DOCTYPE_DECLARED",
+      cve: null,
+      title: "DOCTYPE declared in a SAML message",
+      node: "!DOCTYPE",
+      detail: "SAML messages never need a DTD. Entity declarations enable XXE and billion-laughs expansion; the server-side parser rejects any DOCTYPE outright.",
+    });
+  }
+  return out;
+}
+
+/* ---------------- Extended structural checks (display layer) ---------------- */
+
+export interface SamlStructuralCheck {
+  key: string;
+  label: string;
+  status: Status;
+  expected: string;
+  observed: string;
+  detail: string;
+}
+
+const ISO_UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
+
+export function structuralChecks(doc: Document, opts: { expectedAudience: string; evaluateAt: string }): SamlStructuralCheck[] {
+  const out: SamlStructuralCheck[] = [];
+  const now = Date.parse(opts.evaluateAt);
+  const one = (ns: string, local: string) => doc.getElementsByTagNameNS(ns, local)[0] ?? null;
+
+  const audience = one(NS_ASSERTION, "Audience")?.textContent?.trim() ?? "";
+  out.push({
+    key: "audience",
+    label: "Audience",
+    status: !audience ? "block" : !opts.expectedAudience || audience === opts.expectedAudience ? "pass" : "block",
+    expected: opts.expectedAudience || "(any)",
+    observed: audience || "(missing)",
+    detail: !audience
+      ? "No AudienceRestriction: the assertion could be replayed against any SP."
+      : audience === opts.expectedAudience || !opts.expectedAudience
+        ? "AudienceRestriction names this SP."
+        : "AudienceRestriction names a different SP entity ID; the SP must reject it.",
+  });
+
+  const nameId = one(NS_ASSERTION, "NameID");
+  const format = nameId?.getAttribute("Format") ?? "";
+  const unspecified = format === NAMEID_UNSPECIFIED || format === "";
+  out.push({
+    key: "nameid_format",
+    label: "NameID Format",
+    status: !nameId ? "block" : format === NAMEID_EMAIL ? "pass" : unspecified ? "block" : "warn",
+    expected: "emailAddress",
+    observed: nameId ? format.split(":").pop() || "(none)" : "(no NameID)",
+    detail: !nameId
+      ? "No NameID element to evaluate."
+      : format === NAMEID_EMAIL
+        ? "NameID format is emailAddress, matching the SP user lookup."
+        : unspecified
+          ? "Format is unspecified: the Okta app wizard default. The SP looks users up by email, so set Name ID format to EmailAddress in the IdP app."
+          : `Format ${format.split(":").pop()} is accepted only if the SP maps that identifier.`,
+  });
+
+  const cond = one(NS_ASSERTION, "Conditions");
+  const nb = cond?.getAttribute("NotBefore") ?? "";
+  const noa = cond?.getAttribute("NotOnOrAfter") ?? "";
+  const skew = MAX_SKEW_S * 1000;
+  let condStatus: Status = "pass";
+  let condDetail = `Window holds at ${opts.evaluateAt} with ±${MAX_SKEW_S}s skew.`;
+  if (!cond || !nb || !noa) {
+    condStatus = "warn";
+    condDetail = "Conditions NotBefore / NotOnOrAfter missing: the SP falls back to its own replay window.";
+  } else if (!ISO_UTC.test(nb) || !ISO_UTC.test(noa)) {
+    condStatus = "block";
+    condDetail = "Timestamps must be xs:dateTime in UTC with a trailing Z; offsets are rejected.";
+  } else if (Date.parse(nb) - skew > now) {
+    condStatus = "block";
+    condDetail = `NotBefore is ${Math.round((Date.parse(nb) - now) / 1000)}s in the future, beyond ±${MAX_SKEW_S}s skew.`;
+  } else if (Date.parse(noa) + skew <= now) {
+    condStatus = "block";
+    condDetail = `NotOnOrAfter passed ${Math.round((now - Date.parse(noa)) / 1000)}s ago, beyond ±${MAX_SKEW_S}s skew.`;
+  }
+  out.push({ key: "conditions", label: "Conditions window", status: condStatus, expected: `NotBefore ≤ now < NotOnOrAfter ±${MAX_SKEW_S}s`, observed: nb && noa ? `${nb} → ${noa}` : "(missing)", detail: condDetail });
+
+  const authn = one(NS_ASSERTION, "AuthnStatement");
+  const session = authn?.getAttribute("SessionNotOnOrAfter") ?? "";
+  out.push({
+    key: "session",
+    label: "SessionNotOnOrAfter",
+    status: !session ? "pass" : Date.parse(session) <= now ? "warn" : "pass",
+    expected: "absent, or later than now",
+    observed: session || "(not set)",
+    detail: !session
+      ? "No IdP session cap; the SP session policy applies."
+      : Date.parse(session) <= now
+        ? "IdP session already ended; the SP should force a fresh sign-in."
+        : `IdP session valid for ${Math.round((Date.parse(session) - now) / 60000)} more minutes.`,
+  });
+  return out;
 }

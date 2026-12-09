@@ -1,4 +1,5 @@
-// WebCrypto helpers: SHA-256 digests, HMAC-SHA256 signatures, and constant-time comparison.
+// WebCrypto helpers: SHA-256 digests and HMAC-SHA256 signatures. MAC comparison always goes
+// through crypto.subtle.verify (see webhook.ts), never string equality.
 
 const encoder = new TextEncoder();
 
@@ -24,19 +25,6 @@ export async function hmacSha256Hex(secret: string, message: string): Promise<st
   );
   const sig = await crypto.subtle.sign("HMAC", key, encoder.encode(message));
   return toHex(sig);
-}
-
-/**
- * Constant-time string comparison: always walks the full length of the longer input
- * and folds every byte difference into one accumulator (no early exit on first mismatch).
- */
-export function timingSafeEqual(a: string, b: string): boolean {
-  const len = Math.max(a.length, b.length);
-  let diff = a.length ^ b.length;
-  for (let i = 0; i < len; i++) {
-    diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
-  }
-  return diff === 0;
 }
 
 /** Canonical JSON: sorted keys, no whitespace. Used for hash-chained receipts. */
