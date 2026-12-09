@@ -24,7 +24,7 @@ import {
   type ScimSample,
   type Status,
 } from "../lib/types";
-import { Button, EmptyState, ErrorNote, Field, Panel, RunHint, Segmented, StatusBadge, cx } from "../components/ui";
+import { Button, EmptyState, ErrorNote, Field, Panel, PlainHeadline, RunHint, Segmented, StatusBadge, cx } from "../components/ui";
 import { FieldOutputs } from "../components/FieldOutputs";
 
 type Mode = "saml" | "scim";
@@ -47,8 +47,10 @@ export function InspectorView() {
     <div className="grid gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-lg font-semibold text-ink">SAML &amp; SCIM Inspector</h1>
-          <p className="text-xs text-muted">White-box checks on preset traces, or on your own pasted payloads. Pasted data never leaves the browser.</p>
+          <h1 className="text-lg font-semibold text-ink">
+            Login &amp; Staff Sync <span className="mono text-xs font-medium text-muted">SAML · SCIM</span>
+          </h1>
+          <p className="text-xs text-muted">Find why staff cannot sign in or are missing from the roster. Pasted data never leaves the browser.</p>
         </div>
         <div className="flex min-w-0 flex-wrap gap-2 max-sm:w-full">
           <Segmented<Mode>
@@ -57,8 +59,8 @@ export function InspectorView() {
             value={mode}
             onChange={setMode}
             options={[
-              { value: "saml", label: "SAML 2.0 XML Inspector", icon: <KeyRound aria-hidden className="size-4" />, testId: "mode-saml" },
-              { value: "scim", label: "SCIM / HRIS Reconciler", icon: <Users aria-hidden className="size-4" />, testId: "mode-scim" },
+              { value: "saml", label: "Sign In Check (SAML)", icon: <KeyRound aria-hidden className="size-4" />, testId: "mode-saml" },
+              { value: "scim", label: "Staff Sync Check (SCIM)", icon: <Users aria-hidden className="size-4" />, testId: "mode-scim" },
             ]}
           />
           <Segmented<Source>
@@ -307,6 +309,7 @@ function SamlPanel({ active }: { active: boolean }) {
           ) : null}
           {result ? (
             <div className="grid gap-4" data-testid="saml-result" data-fault={result.fault_code}>
+              <PlainHeadline code={result.fault_code} />
               <p className="text-[0.8125rem] text-ink">{blocking ? blocking.detail : "All six checks passed."}</p>
               <SamlChecks checks={result.checks} />
               <div>
@@ -680,6 +683,7 @@ function ScimPanel({ active }: { active: boolean }) {
           ) : null}
           {result ? (
             <div className="grid gap-4" data-testid="scim-result" data-fault={result.fault_code}>
+              <PlainHeadline code={result.fault_code} />
               <dl className="ledger-strip !grid-cols-3 sm:!grid-cols-6">
                 {[
                   ["HRIS", result.summary.hris_records],

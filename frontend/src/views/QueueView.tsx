@@ -3,14 +3,22 @@ import { KeyRound, ScanSearch, Users, Webhook } from "lucide-react";
 import { useWorkbench } from "../state";
 import type { AlertKind, Status } from "../lib/types";
 import { ROI_CARDS } from "../lib/roi";
+import { faultPlain } from "../lib/glance";
 import { Button, EmptyState, Segmented, StatusBadge, cx, formatSeconds } from "../components/ui";
 
 type Filter = "all" | AlertKind;
 
-const KIND_META: Record<AlertKind, { label: string; Icon: typeof KeyRound }> = {
-  saml: { label: "SAML", Icon: KeyRound },
-  scim: { label: "SCIM", Icon: Users },
-  webhook: { label: "Webhook", Icon: Webhook },
+const KIND_META: Record<AlertKind, { label: string; tech: string; Icon: typeof KeyRound }> = {
+  saml: { label: "Login", tech: "SAML", Icon: KeyRound },
+  scim: { label: "Staff sync", tech: "SCIM", Icon: Users },
+  webhook: { label: "Alerts", tech: "Webhook", Icon: Webhook },
+};
+
+/** Plain-English rate labels; the protocol name stays in the subtle meta line. */
+const RATE_LABEL: Record<string, { label: string; tech: string }> = {
+  saml_health_pct: { label: "Sign in success", tech: "SAML" },
+  scim_sync_rate_pct: { label: "Staff sync", tech: "SCIM" },
+  webhook_delivery_pct: { label: "Alert delivery", tech: "Webhook" },
 };
 
 const TONE_TEXT: Record<Status, string> = { pass: "text-pass", warn: "text-warn", block: "text-block" };
@@ -44,7 +52,7 @@ export function QueueView() {
         </h1>
         <dl className="ledger-strip" data-testid="tenant-ledger">
           <div className="ledger-cell ledger-cell-wide">
-            <dt className="ledger-label">Tenant</dt>
+            <dt className="ledger-label">Customer</dt>
             <dd className="ledger-value text-[0.9375rem]" data-testid="tenant-name" title={tenant.name}>
               {tenant.name}
             </dd>
@@ -53,7 +61,7 @@ export function QueueView() {
             </dd>
           </div>
           <div className="ledger-cell ledger-cell-wide">
-            <dt className="ledger-label">IdP / HRIS stack</dt>
+            <dt className="ledger-label">Login &amp; HR systems</dt>
             <dd className="ledger-value text-[0.9375rem]" title={`${tenant.idp} / ${tenant.hris}`}>
               {tenant.idp} <span className="font-normal text-muted">/</span> {tenant.hris}
             </dd>
@@ -72,11 +80,13 @@ export function QueueView() {
           {[saml, scim, webhook].map((r) =>
             r ? (
               <div key={r.key} className="ledger-cell" title={r.detail}>
-                <dt className="ledger-label">{r.label === "SCIM sync rate" ? "SCIM sync" : r.label.replace(/^./, (c) => c.toUpperCase())}</dt>
+                <dt className="ledger-label">{RATE_LABEL[r.key]?.label ?? r.label}</dt>
                 <dd className={cx("ledger-value", rateTone(r.pct) ? TONE_TEXT[rateTone(r.pct) as Status] : "text-muted")}>
                   {r.pct === null ? "n/a" : `${r.pct.toFixed(1)}%`}
                 </dd>
-                <dd className="ledger-meta">Modeled, 30 days</dd>
+                <dd className="ledger-meta">
+                  <span className="mono">{RATE_LABEL[r.key]?.tech}</span> · 30 days
+                </dd>
               </div>
             ) : null,
           )}
@@ -88,21 +98,18 @@ export function QueueView() {
             <dd className="ledger-meta">{tenant.open_blockers ? "Needs action" : "Clear"}</dd>
           </div>
           <div className="ledger-cell">
-            <dt className="ledger-label">SHA-256 receipts</dt>
+            <dt className="ledger-label">Audit receipts</dt>
             <dd className="ledger-value mono text-accent-text">{tenant.receipt_count}</dd>
-            <dd className="ledger-meta">Hash chained</dd>
+            <dd className="ledger-meta">SHA-256 chained</dd>
           </div>
         </dl>
-        <p className="text-xs text-muted">
-          SAML, SCIM and webhook rates are modeled from synthetic seed <span className="mono">20261207</span>. Hover a rate for its impact note.
-        </p>
       </section>
 
       <section className="panel" aria-labelledby="queue-heading">
         <header className="panel-head">
           <div className="min-w-0">
             <h2 id="queue-heading" className="panel-title">
-              Integration alert queue
+              Open customer issues
             </h2>
             <p className="panel-sub">
               {profile.primary_workflow} Avg triage{" "}
@@ -139,8 +146,8 @@ export function QueueView() {
                 <tr>
                   <th scope="col" className="w-[6.5rem]">Severity</th>
                   <th scope="col" className="w-[7rem]">Channel</th>
-                  <th scope="col" className="w-[13rem]">Code</th>
-                  <th scope="col">Issue &amp; impact</th>
+                  <th scope="col" className="w-[15rem]">Problem</th>
+                  <th scope="col">What happened</th>
                   <th scope="col" className="w-[7.5rem]">Detected UTC</th>
                   <th scope="col" className="w-[9rem]">
                     <span className="sr-only">Action</span>
@@ -149,7 +156,8 @@ export function QueueView() {
               </thead>
               <tbody>
                 {visible.map((a) => {
-                  const { Icon, label } = KIND_META[a.kind];
+                  const { Icon, label, tech } = KIND_META[a.kind];
+                  const plain = faultPlain(a.fault_code);
                   return (
                     <tr key={a.id} data-testid="alert-row" data-kind={a.kind}>
                       <td data-cell="severity">
@@ -160,13 +168,23 @@ export function QueueView() {
                           <Icon aria-hidden className="size-3.5 text-muted" />
                           {label}
                         </span>
+                        <span className="mono block text-[0.6875rem] text-muted">{tech}</span>
                       </td>
                       <td data-cell="code">
-                        <span className="mono text-xs font-medium text-ink [overflow-wrap:anywhere]">{a.fault_code}</span>
-                        <span className="mono block text-[0.6875rem] text-muted">{a.id}</span>
+                        {plain ? (
+                          <p className="font-semibold text-ink" data-testid="alert-headline">
+                            {plain.headline}
+                          </p>
+                        ) : null}
+                        <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                          {plain ? <span className="badge badge-neutral mono">{plain.tag}</span> : null}
+                          <span className="mono text-[0.6875rem] text-muted [overflow-wrap:anywhere]" title={a.id}>
+                            {a.fault_code}
+                          </span>
+                        </span>
                       </td>
                       <td data-cell="issue" className="min-w-0">
-                        <p className="font-semibold text-ink">{a.title}</p>
+                        <p className="font-medium text-ink">{a.title}</p>
                         <p className="mt-0.5 text-[0.8125rem] text-ink-2">{a.detail}</p>
                       </td>
                       <td data-cell="detected" className="mono text-xs whitespace-nowrap text-ink-2">
@@ -185,8 +203,8 @@ export function QueueView() {
                           data-testid={`inspect-${a.sample_id}`}
                           className="max-[899.98px]:w-full"
                         >
-                          Inspect Trace
-                          <span className="sr-only">: {a.title}</span>
+                          {a.severity === "pass" ? "View Check" : "Find the Cause"}
+                          <span className="sr-only">: {plain?.headline ?? a.title}</span>
                         </Button>
                       </td>
                     </tr>

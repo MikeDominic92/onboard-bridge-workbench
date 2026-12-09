@@ -19,6 +19,7 @@ import { TopBar, type HeaderTab } from "./components/TopBar";
 import { runActiveDiagnostic } from "./lib/hotkeys";
 import { TourDialog } from "./components/TourDialog";
 import { EvalDialog } from "./components/EvalDialog";
+import { GlanceStrip } from "./components/GlanceStrip";
 import { Toast, type ToastMessage } from "./components/Toast";
 import { QueueView } from "./views/QueueView";
 import { InspectorView } from "./views/InspectorView";
@@ -27,11 +28,11 @@ import { CommsView } from "./views/CommsView";
 import { ArchitectureView } from "./views/ArchitectureView";
 
 const TABS: HeaderTab[] = [
-  { id: "queue", label: "Health Queue", short: "Queue" },
-  { id: "inspector", label: "SAML & SCIM", short: "Inspector" },
-  { id: "webhooks", label: "Webhook Replay", short: "Webhooks" },
-  { id: "comms", label: "Comms & Ledger", short: "Comms" },
-  { id: "architecture", label: "Architecture", short: "Architecture" },
+  { id: "queue", label: "Customer Health", short: "Health" },
+  { id: "inspector", label: "Login & Staff Sync", short: "Login" },
+  { id: "webhooks", label: "Alert Delivery", short: "Alerts" },
+  { id: "comms", label: "Customer Updates", short: "Updates" },
+  { id: "architecture", label: "How It Works", short: "How" },
 ];
 
 export function App() {
@@ -243,7 +244,8 @@ export function App() {
           onOpenTour={() => setTourOpen(true)}
           onOpenEvals={() => setEvalOpen(true)}
         />
-        <main id="workspace" tabIndex={-1} className="mx-auto w-full max-w-[1440px] px-3 pt-4 pb-10 sm:px-6">
+        <main id="workspace" tabIndex={-1} className="mx-auto grid w-full max-w-[1440px] grid-cols-[minmax(0,1fr)] gap-4 px-3 pt-4 pb-10 sm:px-6">
+          {view === "architecture" ? null : <GlanceStrip />}
           <Tabs.Panel value="queue" keepMounted className="[[hidden]]:hidden">
             <QueueView key={viewKey} />
           </Tabs.Panel>

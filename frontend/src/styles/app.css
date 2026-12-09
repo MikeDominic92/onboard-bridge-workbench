@@ -555,6 +555,48 @@
     opacity: 0.85;
   }
 
+  /* ---------- At a glance strip: hairline operational bar, collapsible ---------- */
+  .glance {
+    min-width: 0;
+    background-color: var(--border-subtle);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    display: grid;
+    gap: 1px;
+  }
+  .glance-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 0.75rem;
+    padding: 0 0.25rem 0 0.875rem;
+    background-color: var(--surface-band);
+  }
+  .glance-toggle {
+    flex-shrink: 0;
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
+  .glance-body {
+    display: grid;
+    gap: 1px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .glance-body[hidden] {
+    display: none;
+  }
+  .glance-cell {
+    min-width: 0;
+    padding: 0.75rem 0.875rem;
+    background-color: var(--surface-card);
+  }
+  @media (min-width: 900px) {
+    .glance-body {
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1.2fr) minmax(15rem, 1fr);
+    }
+  }
+
   /* ---------- Tenant health ledger strip: 1px hairline grid, never floating cards ---------- */
   .ledger-strip {
     display: grid;

@@ -126,7 +126,7 @@ export function ArchitectureView({ theme }: { theme: Theme }) {
     <div className="flex min-w-0 flex-col gap-3 lg:gap-4" data-testid="architecture-view">
       <header className="card surface-matte flex min-w-0 flex-wrap items-center justify-between gap-3 px-4 py-3">
         <div className="min-w-0">
-          <p className="eyebrow">Architecture &amp; Proof</p>
+          <p className="eyebrow">How It Works</p>
           <h1 className="text-lg font-semibold tracking-tight text-ink" style={{ textWrap: "balance" }}>
             OnboardBridge: Deterministic B2B Onboarding &amp; Integration Control Plane
           </h1>

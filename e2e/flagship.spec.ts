@@ -321,7 +321,7 @@ test.describe("flagship workflows", () => {
     }
     await expect(page.getByTestId("pii-badge")).toBeVisible();
 
-    await page.getByRole("button", { name: "SCIM / HRIS Reconciler" }).click();
+    await page.getByRole("button", { name: "Staff Sync Check (SCIM)" }).click();
     await page.getByTestId("run-scim").click();
     await expect(page.getByTestId("scim-result")).toBeVisible();
     await expect(page.getByTestId("scim-conflict").first()).toBeVisible();
@@ -424,7 +424,7 @@ test.describe("console structure: single-row header, Lab Controls, ledger strip,
     expect(bar!.height, "header height").toBeLessThanOrEqual(56);
     const tabs = await page.getByRole("tablist", { name: "Workspace views" }).boundingBox();
     expect(tabs!.y + tabs!.height, "tabs sit inside the header row").toBeLessThanOrEqual(bar!.y + bar!.height + 0.5);
-    for (const label of ["Health Queue", "SAML & SCIM", "Webhook Replay", "Comms & Ledger", "Architecture"]) {
+    for (const label of ["Customer Health", "Login & Staff Sync", "Alert Delivery", "Customer Updates", "How It Works"]) {
       await expect(page.getByRole("tab", { name: label })).toBeVisible();
     }
     // No demo clutter competing in the header row.
@@ -471,11 +471,11 @@ test.describe("console structure: single-row header, Lab Controls, ledger strip,
     await expect(cells).toHaveCount(8);
     const tops = await cells.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
     expect(new Set(tops).size, "all eight ledger cells share one row at 1440px").toBe(1);
-    for (const label of ["Tenant", "IdP / HRIS stack", "Health score", "SAML health", "SCIM sync", "Webhook delivery", "Open blockers", "SHA-256 receipts"]) {
+    for (const label of ["Customer", "Login & HR systems", "Health score", "Sign in success", "Staff sync", "Alert delivery", "Open blockers", "Audit receipts"]) {
       await expect(strip.getByText(label, { exact: true })).toBeVisible();
     }
     const table = page.getByTestId("alert-list");
-    for (const h of ["Severity", "Channel", "Code", "Issue & impact", "Detected UTC", "Action"]) {
+    for (const h of ["Severity", "Channel", "Problem", "What happened", "Detected UTC", "Action"]) {
       await expect(table.locator("th", { hasText: h })).toHaveCount(1);
     }
     const all = await page.getByTestId("alert-row").count();
@@ -613,5 +613,38 @@ test.describe("operator workflows: paste diagnostics, signature lab, field outpu
     const doc = JSON.parse(readFileSync(await ledger.path(), "utf8"));
     expect(Array.isArray(doc.receipts)).toBe(true);
     expect(doc.export_sha256).toMatch(/^[0-9a-f]{64}$/);
+  });
+});
+
+test.describe("at a glance strip: plain-English summary, role fit, one action", () => {
+  test("switches per preset, runs the signature check, and collapses in one click", async ({ page }) => {
+    const errors = trackConsoleErrors(page);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, "profile=ethena-compliance-saas&theme=light&view=queue");
+    const strip = page.getByTestId("glance-strip");
+    await expect(strip).toBeVisible();
+    await expect(strip.getByTestId("glance-proof").locator("li")).toHaveCount(3);
+    await expect(page.getByTestId("alert-headline").first()).toBeVisible();
+    await expect(page.getByText(/Hover a rate for its impact note/)).toHaveCount(0);
+
+    await page.getByTestId("glance-action").click();
+    await expect(page.getByTestId("tab-inspector")).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByTestId("saml-result")).toHaveAttribute("data-fault", "CERT_EXPIRED");
+    await expect(page.getByTestId("plain-headline").first()).toContainText("Expired login key locking out staff");
+    await expect(strip.getByTestId("glance-takeaway")).toContainText("Takeaway");
+
+    await page.getByTestId("profile-switcher").selectOption("doppler-secrets-onboarding");
+    await expect(strip.getByTestId("glance-action")).toHaveText(/See Former Staff Access Caught/);
+    await strip.getByTestId("glance-action").click();
+    await expect(page.getByTestId("scim-result")).toHaveAttribute("data-fault", "ORPHANED_DEPROVISIONED_USER");
+
+    await page.getByTestId("glance-toggle").click();
+    await expect(page.getByTestId("glance-toggle")).toHaveText(/Show summary/);
+    await expect(strip.getByTestId("glance-solves")).toBeHidden();
+    await page.reload();
+    await expect(page.getByTestId("glance-toggle")).toHaveText(/Show summary/);
+    await page.getByTestId("glance-toggle").click();
+    await expect(page.getByTestId("glance-solves")).toBeVisible();
+    expect(errors).toEqual([]);
   });
 });

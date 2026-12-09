@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { faultPlain } from "../lib/glance";
 import { Check, CircleAlert, CircleCheck, CircleX, ClipboardCopy, Download, LoaderCircle } from "lucide-react";
 import { copyText, downloadText } from "../lib/download";
 import type { Status } from "../lib/types";
@@ -27,7 +28,7 @@ export function Button({
 }
 
 const STATUS_ICON = { pass: CircleCheck, warn: CircleAlert, block: CircleX } as const;
-const STATUS_TEXT = { pass: "Pass", warn: "Warn", block: "Block" } as const;
+const STATUS_TEXT = { pass: "OK", warn: "At risk", block: "Blocked" } as const;
 
 export function StatusBadge({ status, label, className }: { status: Status; label?: string; className?: string }) {
   const Icon = STATUS_ICON[status];
@@ -337,4 +338,16 @@ export function formatSeconds(s: number): string {
 
 export function pct(v: number, digits = 0): string {
   return `${(v * 100).toFixed(digits)}%`;
+}
+
+/** Plain-English headline for a fault code, with the technical tag kept small alongside. */
+export function PlainHeadline({ code }: { code: string }) {
+  const plain = faultPlain(code);
+  if (!plain) return null;
+  return (
+    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.9375rem] font-semibold text-ink" data-testid="plain-headline">
+      {plain.headline}
+      <span className="badge badge-neutral mono font-medium">{plain.tag}</span>
+    </p>
+  );
 }

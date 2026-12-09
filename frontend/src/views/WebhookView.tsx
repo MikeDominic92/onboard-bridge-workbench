@@ -10,7 +10,7 @@ import { hmacSha256Hex, timingSafeEqual } from "../lib/crypto";
 import { DEMO_NOW } from "../lib/saml";
 import { downloadText } from "../lib/download";
 import { auditReceipt, curlCommand, customerUpdate } from "../lib/fieldOutputs";
-import { Button, EmptyState, ErrorNote, Field, Panel, RunHint, StatusBadge, cx } from "../components/ui";
+import { Button, EmptyState, ErrorNote, Field, Panel, PlainHeadline, RunHint, StatusBadge, cx } from "../components/ui";
 import { FieldOutputs } from "../components/FieldOutputs";
 
 /* ---------------------------------------------------------------- signature lab model */
@@ -185,8 +185,10 @@ export function WebhookView() {
   return (
     <div className="grid gap-4">
       <div className="min-w-0">
-        <h1 className="text-lg font-semibold text-ink">Webhook Replay</h1>
-        <p className="text-xs text-muted">Replay a failing delivery, prove the HMAC-SHA256 signature byte for byte, and export a scrubbed 20-line Python repro.</p>
+        <h1 className="text-lg font-semibold text-ink">
+          Alert Delivery <span className="mono text-xs font-medium text-muted">Webhook replay</span>
+        </h1>
+        <p className="text-xs text-muted">Resend a failed customer alert, prove whether its security signature matches (HMAC-SHA256), and export a 20-line Python repro.</p>
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel id="wh-input-heading" title="Delivery to replay" sub={<span className="mono [overflow-wrap:anywhere]">POST {sample.url}</span>}>
@@ -377,6 +379,7 @@ export function WebhookView() {
           <div className="grid gap-4 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
             <Panel id="hmac-heading" title="Replay verdict" sub={<>Evidence <span className="mono text-ink-2">{result.evidence_id}</span></>} actions={<StatusBadge status={result.status} label={result.fault_code} />}>
               <div className="grid gap-3" data-testid="webhook-result" data-fault={result.fault_code}>
+                <PlainHeadline code={result.fault_code} />
                 <div className="flex flex-wrap items-center gap-2">
                   {result.signature_match ? (
                     <span className="badge badge-pass" data-testid="hmac-match">

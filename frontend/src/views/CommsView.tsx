@@ -131,8 +131,8 @@ export function CommsView() {
   return (
     <div className="grid gap-4">
       <div className="min-w-0">
-        <h1 className="text-lg font-semibold text-ink">Comms &amp; Ledger</h1>
-        <p className="text-xs text-muted">Under-150-word customer email, engineering escalation, mandatory human approval, and the SHA-256 receipt ledger.</p>
+        <h1 className="text-lg font-semibold text-ink">Customer Updates</h1>
+        <p className="text-xs text-muted">A short plain-English customer email, an engineering escalation, a required human sign-off, and a tamper-proof audit log (SHA-256).</p>
       </div>
 
       <Panel
